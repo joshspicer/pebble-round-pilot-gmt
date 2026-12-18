@@ -7,9 +7,9 @@ page fills the other spots from the Hybrid's rows (the airport pill with METAR c
 the TAF's next category change; rain and temperature either side of the hub) and more, and turns on the
 status icons. The Hybrid's UTC-hour pill is a GMT hand here.
 
-| Main | More Info (a tap) | An event 13 minutes away, data gone stale | Your own layout | Everything turned off |
+| Aviation | More Info (a tap) | An event 13 minutes away, the report gone stale | Your own layout, 12-hour ring | Simple: a new install, 12-hour ticks |
 |---|---|---|---|---|
-| ![main](screenshots/gabbro_main.png) | ![more](screenshots/gabbro_more_info.png) | ![soon](screenshots/gabbro_event_soon.png) | ![yours](screenshots/gabbro_your_layout.png) | ![hands](screenshots/gabbro_hands_only.png) |
+| ![aviation](screenshots/gabbro_1_aviation.png) | ![more](screenshots/gabbro_2_more_info.png) | ![soon](screenshots/gabbro_3_event_soon.png) | ![yours](screenshots/gabbro_4_your_layout.png) | ![simple](screenshots/gabbro_5_simple.png) |
 
 ## What changed from the Hybrid
 
@@ -147,7 +147,8 @@ version (`git tag v1.0.0 && git push --tags`) so the workflow knows it's out.
 Publishing uses the dashboard's "Publish from GitHub Actions" setting, which trusts `publish.yml` on main:
 no stored credentials. `pebble publish` finds the app by the `.pbw`'s UUID (the first run created the
 listing) and uploads the release with `store/description.txt` and `screenshots/gabbro_*.png`
-(260 × 260, unframed, as the store asks); those screenshots replace the listing's on each release.
+(260 × 260, unframed, as the store asks); those screenshots replace the listing's on each release. They're
+numbered because the store keeps their order, and the first is the one people see first.
 
 [store]: https://developer.repebble.com/guides/appstore-publishing/preparing-a-submission
 

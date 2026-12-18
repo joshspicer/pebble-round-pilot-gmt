@@ -2,13 +2,27 @@
 // (docs/face-weather-pills-emulator.png): rain starting soon, an MVFR report turning IFR, two events.
 var pills = require('./pills');
 
+// A December day's sunrise (07:53) and sunset (16:19), today and tomorrow, in the phone's zone.
+function sun(now) {
+  var out = [];
+  [0, 1].forEach(function (day) {
+    [[7, 53, 'Sunrise'], [16, 19, 'Sunset']].forEach(function (e) {
+      var d = new Date(now * 1000);
+      d.setDate(d.getDate() + day);
+      d.setHours(e[0], e[1], 0, 0);
+      out.push([Math.floor(d.getTime() / 1000), e[2]]);
+    });
+  });
+  return out;
+}
+
 function message(now) {
   now = Math.floor(now);
   var hour = Math.floor(now / 3600) * 3600, until = hour + 4 * 3600;
   var report = {
-    category: 'MVFR', observed: now - 600, ceiling: 2900, ceilingCover: 'BKN', visibility: 10,
+    category: 'MVFR', observed: now - 300, ceiling: 2900, ceilingCover: 'BKN', visibility: 10,
     windDirection: 180, windSpeed: 12, windGust: 20, altimeter: 1014.2, temperature: 5, dewpoint: 3,
-    trend: { category: 'IFR', at: Math.ceil((now + 60) / 1800) * 1800 }
+    trend: { category: 'IFR', at: Math.ceil((now + 60) / 3600) * 3600 } // the next hour: "IFR 13Z"
   };
   var rainStart = now - 600, rainEnd = now + 6000; // falling now: "RAIN 1h 40m"
   return {
@@ -20,8 +34,8 @@ function message(now) {
     RAIN2: pills.encode([[0, 'RAIN 80%'], [until, '']]),
     TEMP: pills.encode(pills.temperature('43°', 'CLOUDY', until)),
     TEMP2: pills.encode([[0, 'H47 L38'], [until, '']]),
-    EVENTS: pills.encode([[now + 5 * 3600 + 1200, 'Jet lag with JP'], [now + 26 * 3600, 'Standup']]),
-    SUN: pills.encode([[now + 2 * 3600, 'Sunset'], [now + 15 * 3600, 'Sunrise']]),
+    EVENTS: pills.encode([[now + 5 * 3600 + 1200, 'Flight to Boise'], [now + 26 * 3600, 'Ground school']]),
+    SUN: pills.encode(sun(now)),
     TZ2: '',
     ICONS: 'phone_low',
     PHONE: '18'
