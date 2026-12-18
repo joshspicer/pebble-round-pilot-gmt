@@ -51,8 +51,17 @@ function pageURL() {
     return '<label><input type="checkbox" id="' + name + '"' + (s[name] ? ' checked' : '') + '> ' + label + '</label>';
   };
   var html = '<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width">' +
-    '<style>body{font:17px -apple-system,sans-serif;padding:16px}label{display:block;margin:14px 0}' +
-    'input[type=text]{font-size:17px;width:6em;text-transform:uppercase}button{font-size:17px;padding:8px 20px}</style>' +
+    // The Pebble app shows the page on its own (sometimes dark) background, so the page sets every colour
+    // itself, following the phone's light or dark mode.
+    '<meta name="color-scheme" content="light dark">' +
+    '<style>:root{color-scheme:light dark;--bg:#fff;--fg:#111;--muted:#666;--field:#f2f2f2}' +
+    '@media (prefers-color-scheme:dark){:root{--bg:#000;--fg:#f2f2f2;--muted:#999;--field:#1c1c1e}}' +
+    'body{font:17px -apple-system,sans-serif;padding:16px;background:var(--bg);color:var(--fg)}' +
+    'h4{color:var(--muted);margin:24px 0 0}label{display:block;margin:14px 0}' +
+    'input[type=text]{font-size:17px;width:6em;text-transform:uppercase;background:var(--field);color:var(--fg);' +
+    'border:1px solid var(--muted);border-radius:6px;padding:4px 8px}' +
+    'button{font-size:17px;padding:8px 20px;background:var(--field);color:var(--fg);border:1px solid var(--muted);' +
+    'border-radius:8px}</style>' +
     '</head><body><h3>Pilot Briefing GMT</h3>' +
     '<label>Airport (ICAO, blank for none) <input type="text" id="airport" value="' + (s.airport || '') + '"></label>' +
     check('fahrenheit', 'Fahrenheit (if the watch\'s unit setting isn\'t available)') + check('seconds', 'Second hand (uses more battery)') +
