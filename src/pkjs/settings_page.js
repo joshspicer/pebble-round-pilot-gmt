@@ -28,6 +28,7 @@ var STYLE = [
   '.spot.empty{border-style:dashed;color:#555}.spot.sel{border-color:var(--accent);color:#fff;',
   'box-shadow:0 0 0 2px rgba(10,132,255,.45)}',
   '.num{position:absolute;color:#1f6f9f;transform:translate(-50%,-50%);font-family:-apple-system,sans-serif}',
+  '.num.dot{width:2px;height:2px;border-radius:50%;background:#1f6f9f}.num.gmt{color:#00aaff}',
   '.hand{position:absolute;left:50%;top:50%;transform-origin:0 50%;border-radius:4px;pointer-events:none;',
   'box-shadow:0 0 0 2px #000}',
   '.group{background:var(--card);border-radius:12px;overflow:hidden}',
@@ -57,6 +58,7 @@ var STYLE = [
 function pageScript(CAT, S) {
   var layout = S.layout, selected = 'top', mode = 'rest';
   var face = document.getElementById('face');
+  var GMT_ANGLE = 140; // the preview's GMT hand, in degrees: 09:20 on the 24-hour ring
 
   function comp(id) {
     for (var i = 0; i < CAT.COMPS.length; i++) if (CAT.COMPS[i].id === id) return CAT.COMPS[i];
@@ -107,10 +109,14 @@ function pageScript(CAT, S) {
     var k = face.clientWidth / 260;
     face.innerHTML = '';
     face.className = mode;
-    for (var h = 2; h <= 24; h += 2) {
-      var a = h / 24 * 2 * Math.PI, n = el('div', 'num', String(h));
-      n.style.left = (130 + Math.sin(a) * 119) * k + 'px';
-      n.style.top = (130 - Math.cos(a) * 119) * k + 'px';
+    // The 24-hour ring as hands.c draws it: even hours as numerals, odd ones as dots; with "current hour
+    // only", the numeral of the hour the GMT hand is in and a dot for every other.
+    var only = document.getElementById('gmtHour').checked ? Math.floor(GMT_ANGLE / 15) || 24 : 0;
+    for (var h = 1; h <= 24; h++) {
+      var a = h / 24 * 2 * Math.PI, numeral = only ? h === only : h % 2 === 0;
+      var n = numeral ? el('div', 'num' + (only ? ' gmt' : ''), String(h)) : el('div', 'num dot');
+      n.style.left = (130 + Math.sin(a) * (numeral ? 119 : 123)) * k + 'px';
+      n.style.top = (130 - Math.cos(a) * (numeral ? 119 : 123)) * k + 'px';
       n.style.fontSize = 10 * k + 'px';
       face.appendChild(n);
     }
@@ -138,7 +144,7 @@ function pageScript(CAT, S) {
       else fit(d, words(c[mode]));
     });
     // Hands at 10:08, as watch photos show them; they let taps through to the spots.
-    [[304, 64, 7, '#ffaa00'], [48, 104, 7, '#ffaa00'], [140, 106, 3, '#00aaff']].forEach(function (hd) {
+    [[304, 64, 7, '#ffaa00'], [48, 104, 7, '#ffaa00'], [GMT_ANGLE, 106, 3, '#00aaff']].forEach(function (hd) {
       var d = el('div', 'hand');
       d.style.width = hd[1] * k + 'px';
       d.style.height = hd[2] * k + 'px';
@@ -190,19 +196,20 @@ function pageScript(CAT, S) {
     render();
   };
   document.getElementById('airport').oninput = render;
+  document.getElementById('gmtHour').onchange = drawFace;
 
   var modes = document.querySelectorAll('#mode button');
   for (var i = 0; i < modes.length; i++) {
     modes[i].onclick = function () { mode = this.getAttribute('data-mode'); render(); };
   }
 
-  ['fahrenheit', 'seconds', 'tap', 'icons', 'demo'].forEach(function (k) {
+  ['fahrenheit', 'seconds', 'tap', 'icons', 'gmtHour', 'demo'].forEach(function (k) {
     document.getElementById(k).checked = !!S[k];
   });
   document.getElementById('airport').value = S.airport || '';
   document.getElementById('save').onclick = function () {
     var v = { airport: document.getElementById('airport').value, layout: layout };
-    ['fahrenheit', 'seconds', 'tap', 'icons', 'demo'].forEach(function (k) {
+    ['fahrenheit', 'seconds', 'tap', 'icons', 'gmtHour', 'demo'].forEach(function (k) {
       v[k] = document.getElementById(k).checked;
     });
     location.href = 'pebblejs://close#' + encodeURIComponent(JSON.stringify(v));
@@ -232,6 +239,7 @@ function html(settings, catalog) {
     '<h2>Watch</h2><div class="group">' +
     toggle('seconds', 'Second hand', 'Off saves battery: the face redraws once a minute') +
     toggle('tap', 'More Info on a tap', 'Tap the lit screen: it brightens and shows more for a minute') +
+    toggle('gmtHour', 'GMT ring: current hour only', 'One numeral, where the GMT hand is; dots mark the rest') +
     toggle('icons', 'Status icons', 'Alarm, low battery, phone disconnected') + '</div>' +
     '<h2>Weather</h2><div class="group">' +
     '<label class="row"><div class="text"><div>Airport</div><div class="sub">ICAO code for METAR and TAF; ' +

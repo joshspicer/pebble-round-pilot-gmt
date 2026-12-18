@@ -46,7 +46,7 @@ static void dot(GContext *ctx, GPoint p, int r, GColor color) {
 }
 
 // The 24-hour chapter ring: even hours as numerals ("24" at the top, as on a GMT bezel), odd hours as
-// dots. Each numeral sits so its box is RIM px from the centre at its outermost point, so all of them hug
+// dots. With `only` (1-24), just that hour's numeral, in the GMT hand's colour, and a dot for every other. Each numeral sits so its box is RIM px from the centre at its outermost point, so all of them hug
 // the edge evenly; a black pad behind each cuts a clean gap where a pill's outline comes close.
 #define RIM 126         // the numerals' outer edge, px from the centre
 #define DIGIT_H 10      // Gothic 14 bold digits, cap height
@@ -55,12 +55,12 @@ static void dot(GContext *ctx, GPoint p, int r, GColor color) {
 
 static GFont s_digits;
 
-static void gmt_ring(GContext *ctx, GPoint c, GColor color) {
+static void gmt_ring(GContext *ctx, GPoint c, GColor color, int only) {
   if (!s_digits) s_digits = fonts_get_system_font(FONT_KEY_GOTHIC_14_BOLD);
   for (int h = 1; h <= 24; h++) {
     int32_t a = TRIG_MAX_ANGLE * (h % 24) / 24;
     int32_t sn = sin_lookup(a), cs = cos_lookup(a);
-    if (h % 2) {
+    if (only ? h != only : h % 2) {
       graphics_context_set_fill_color(ctx, color);
       graphics_fill_circle(ctx, at(c, a, RIM - 3), DOT_R);
       continue;
@@ -75,15 +75,17 @@ static void gmt_ring(GContext *ctx, GPoint c, GColor color) {
     GRect box = GRect(m.x - w / 2, m.y - DIGIT_H / 2, w, DIGIT_H);
     graphics_context_set_fill_color(ctx, GColorBlack);
     graphics_fill_rect(ctx, grect_inset(box, GEdgeInsets(-2)), 2, GCornersAll);
-    graphics_context_set_text_color(ctx, color);
+    graphics_context_set_text_color(ctx, only ? GMT_COLOR : color);
     graphics_draw_text(ctx, n, s_digits, GRect(box.origin.x - 2, box.origin.y - DIGIT_LIFT, w + 4, 20),
                        GTextOverflowModeFill, GTextAlignmentCenter, NULL);
   }
 }
 
-void hands_draw(GContext *ctx, GRect bounds, const struct tm *local, int zone_seconds, bool seconds, GColor ring) {
+void hands_draw(GContext *ctx, GRect bounds, const struct tm *local, int zone_seconds, bool seconds, GColor ring,
+                bool gmt_hour_only) {
   GPoint c = grect_center_point(&bounds);
-  gmt_ring(ctx, c, ring);
+  int hour = zone_seconds / 3600 % 24;
+  gmt_ring(ctx, c, ring, gmt_hour_only ? (hour ? hour : 24) : 0);
 
   // GMT: under the hour and minute hands, thin, with a round tip (it's the one that reads the ring).
   int32_t gmt = TRIG_MAX_ANGLE * (zone_seconds / 60) / 1440;

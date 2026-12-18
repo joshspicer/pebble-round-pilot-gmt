@@ -5,8 +5,8 @@ var catalog = require('./catalog');
 var page = require('./settings_page');
 
 var KEY = 'pilot-briefing-gmt-settings';
-var DEFAULTS = { airport: 'KPAE', fahrenheit: true, seconds: true, tap: true, icons: false, demo: false };
-var OPT = { seconds: 1, tap: 2, icons: 4 }; // the watch's OPT_ bits (src/c/draw.h)
+var DEFAULTS = { airport: 'KPAE', fahrenheit: true, seconds: true, tap: true, icons: false, gmtHour: false, demo: false };
+var OPT = { seconds: 1, tap: 2, icons: 4, gmtHour: 8 }; // the watch's OPT_ bits (src/c/draw.h)
 
 // Before spots (1.2.0), each complication had an on/off switch in a fixed place, all on unless turned off:
 // settings saved then carry over as that layout. Up to 1.3.0 More Info came on a wrist flick (`flick`).
@@ -48,7 +48,7 @@ function save(response) {
   try { v = JSON.parse(decodeURIComponent(response)); } catch (e) { return false; }
   var s = load();
   s.airport = normalized(v.airport);
-  ['fahrenheit', 'seconds', 'tap', 'icons', 'demo'].forEach(function (k) { s[k] = !!v[k]; });
+  ['fahrenheit', 'seconds', 'tap', 'icons', 'gmtHour', 'demo'].forEach(function (k) { s[k] = !!v[k]; });
   s.layout = catalog.normalized(v.layout || {});
   s.saved = true;
   localStorage.setItem(KEY, JSON.stringify(s));

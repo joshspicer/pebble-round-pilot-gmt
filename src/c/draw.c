@@ -108,5 +108,6 @@ void draw_face(GContext *ctx, GRect bounds, const FaceState *st) {
   int offset;
   data_zone(st->now, zone, sizeof(zone), &offset);
   int zone_seconds = (int)(((st->now + offset) % 86400 + 86400) % 86400);
-  hands_draw(ctx, bounds, &local, zone_seconds, st->options & OPT_SECONDS, pal->ring);
+  hands_draw(ctx, bounds, &local, zone_seconds, st->options & OPT_SECONDS, pal->ring,
+             st->options & OPT_GMT_HOUR);
 }
