@@ -84,6 +84,7 @@ test('settings page round trip', function () {
   assert.strictEqual(config.load().airport, 'KSEA');
   assert.strictEqual(config.load().fahrenheit, false);
   assert.strictEqual(config.load().seconds, false);
+  assert.strictEqual(config.load().flick, false);
   assert.strictEqual(config.show(config.load()), 0); // nothing ticked: just the hands and GMT ring
   config.save(encodeURIComponent(JSON.stringify({ airport: 'sea', date: true, airport_on: true, icons: true })));
   assert.strictEqual(config.show(config.load()), 1 | 2 | 32);

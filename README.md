@@ -36,10 +36,9 @@ has 64 colours, so:
   every pill, so it's clear you're in it. The date pill shows the next sunrise and sunset. The airport pill shows the report's age, altimeter and temperature/dew point
   ("KPAE 12m · A2995 · 05/03"), grey once the report is over 55 minutes old. The rain pill shows the chance
   of rain, the temperature pill the high and low, and the card the event after next. A flick also asks
-  the phone for fresh data. An arc on the rim counts down its minute, and a
-  second flick ends it.
-- **The second hand is a setting** (on by default). With it off, the face redraws once a minute, except
-  while More Info's arc is running.
+  the phone for fresh data; More Info lasts a minute, or until a second flick. It's a setting: with it
+  off, the watch doesn't listen for flicks.
+- **The second hand is a setting** (on by default). With it off, the face redraws once a minute.
 
 ## Pebble SDK 2026 features used
 
@@ -131,6 +130,7 @@ and stale reports ("KPAE -") change on time with the phone away. Each value is a
 | `TZ2` | second zone for the GMT hand: `LABEL\toffset\tuntil\tnext` (seconds east of UTC; switches at `until`). Empty: UTC |
 | `ICONS` | `alarm,focus,phone_low,watch_low`; the phone sends phone_low (`phone/phone_state`). The watch adds alarm (`alarm_service_peek_next`), watch_low (≤ 20 %, not charging) and no_phone (app disconnected) itself |
 | `SECONDS` | 1 or 0: the second hand (settings page) |
+| `FLICK` | 1 or 0: More Info on a wrist flick (settings page) |
 | `SHOW` | which complications show, as bits: 1 date, 2 airport, 4 rain, 8 temperature, 16 next event, 32 status icons (settings page). The hands and GMT ring always show |
 | `REFRESH` | watch → phone: send everything again (every 30 minutes, on a flick, on reconnect) |
 

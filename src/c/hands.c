@@ -48,7 +48,7 @@ static void dot(GContext *ctx, GPoint p, int r, GColor color) {
 // The 24-hour chapter ring: even hours as numerals ("24" at the top, as on a GMT bezel), odd hours as
 // dots. Each numeral sits so its box is RIM px from the centre at its outermost point, so all of them hug
 // the edge evenly; a black pad behind each cuts a clean gap where a pill's outline comes close.
-#define RIM 126         // inside More Info's arc on the rim (draw.c)
+#define RIM 126         // the numerals' outer edge, px from the centre
 #define DIGIT_H 10      // Gothic 14 bold digits, cap height
 #define DIGIT_LIFT 5    // Gothic's line box puts the digits this far below its top
 #define DOT_R 1

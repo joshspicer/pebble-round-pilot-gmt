@@ -9,8 +9,6 @@ enum { SHOW_DATE = 1, SHOW_AIRPORT = 2, SHOW_RAIN = 4, SHOW_TEMP = 8, SHOW_CARD 
 typedef struct {
   time_t now;
   bool more;          // More Info is on (a wrist flick)
-  int more_left;      // its seconds left, for the rim arc
-  int more_total;     // its full length
   bool phone;         // the Pebble app is connected
   bool watch_low;     // the watch's battery is low and not charging
   bool seconds;       // draw the second hand (a setting)

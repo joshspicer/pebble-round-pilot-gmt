@@ -28,6 +28,7 @@ function send(msg, only) {
   keys.forEach(function (k) { if (!only || msg[k] !== undefined) out[k] = msg[k] === undefined ? '' : msg[k]; });
   var s = config.load();
   out.SECONDS = s.seconds ? 1 : 0;
+  out.FLICK = s.flick ? 1 : 0;
   out.SHOW = config.show(s);
   Pebble.sendAppMessage(out, function () { console.log('Pilot Briefing GMT: sent'); },
     function (e) { console.log('Pilot Briefing GMT: send failed ' + JSON.stringify(e)); });

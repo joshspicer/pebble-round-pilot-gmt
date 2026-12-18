@@ -22,10 +22,12 @@ static Layer *s_canvas;
 static time_t s_more_until, s_last_ask;
 static AppTimer *s_more_timer;
 static bool s_seconds = true;   // the second hand (a setting: SECONDS, kept in persist)
+static bool s_flick = true;     // More Info on a wrist flick (a setting: FLICK, kept in persist)
 static int s_show = SHOW_ALL;   // the complications (a setting: SHOW, kept in persist)
 static TimeUnits s_unit;
 #define PERSIST_SECONDS 1000    // apart from the message keys data.c uses as persist keys
 #define PERSIST_SHOW 1001
+#define PERSIST_FLICK 1002
 
 static void canvas_update(Layer *layer, GContext *ctx) {
   time_t now = time(NULL), alarm_at = 0;
@@ -35,8 +37,6 @@ static void canvas_update(Layer *layer, GContext *ctx) {
   FaceState st = {
     .now = now,
     .more = s_more_until > now,
-    .more_left = s_more_until > now ? (int)(s_more_until - now) : 0,
-    .more_total = MORE_SECONDS,
     .phone = connection_service_peek_pebble_app_connection(),
     .watch_low = b.charge_percent <= WATCH_LOW_PERCENT && !b.is_charging && !b.is_plugged,
     .seconds = s_seconds,
@@ -62,15 +62,15 @@ static void tick(struct tm *t, TimeUnits changed) {
   if (time(NULL) - s_last_ask >= ASK_EVERY) ask_phone();
 }
 
-// Every second while the second hand or More Info's arc moves; otherwise once a minute, which saves power.
+// Every second for the second hand; otherwise once a minute, which saves power.
 static void subscribe(void) {
-  TimeUnits unit = s_seconds || s_more_until > time(NULL) ? SECOND_UNIT : MINUTE_UNIT;
+  TimeUnits unit = s_seconds ? SECOND_UNIT : MINUTE_UNIT;
   if (unit == s_unit) return;
   s_unit = unit;
   tick_timer_service_subscribe(unit, tick);
 }
 
-static void more_done(void *ctx) { s_more_timer = NULL; subscribe(); redraw(); }
+static void more_done(void *ctx) { s_more_timer = NULL; redraw(); }
 
 static void flick(AccelAxisType axis, int32_t direction) {
   if (!s_show) return; // nothing to show more of
@@ -83,8 +83,14 @@ static void flick(AccelAxisType axis, int32_t direction) {
     s_more_timer = app_timer_register(MORE_SECONDS * 1000 + 100, more_done, NULL);
     if (now - s_last_ask >= ASK_MIN_GAP) ask_phone();
   }
-  subscribe();
   redraw();
+}
+
+// With More Info turned off the watch doesn't listen for flicks at all, which saves a little power.
+static void listen_for_flicks(void) {
+  accel_tap_service_unsubscribe();
+  s_more_until = 0;
+  if (s_flick) accel_tap_service_subscribe(flick);
 }
 
 static void inbox(DictionaryIterator *iter, void *ctx) {
@@ -99,7 +105,13 @@ static void inbox(DictionaryIterator *iter, void *ctx) {
     s_show = show->value->int32 & SHOW_ALL;
     persist_write_int(PERSIST_SHOW, s_show);
   }
-  if (data_receive(iter) || sec || show) redraw();
+  Tuple *fl = dict_find(iter, MESSAGE_KEY_FLICK);
+  if (fl) {
+    s_flick = fl->value->int32 != 0;
+    persist_write_bool(PERSIST_FLICK, s_flick);
+    listen_for_flicks();
+  }
+  if (data_receive(iter) || sec || show || fl) redraw();
 }
 
 static void connection(bool connected) {
@@ -134,8 +146,9 @@ static void init(void) {
   app_message_open(want < max ? want : max, 64);
   if (persist_exists(PERSIST_SECONDS)) s_seconds = persist_read_bool(PERSIST_SECONDS);
   if (persist_exists(PERSIST_SHOW)) s_show = persist_read_int(PERSIST_SHOW);
+  if (persist_exists(PERSIST_FLICK)) s_flick = persist_read_bool(PERSIST_FLICK);
   subscribe();
-  accel_tap_service_subscribe(flick);
+  listen_for_flicks();
   connection_service_subscribe((ConnectionHandlers){ .pebble_app_connection_handler = connection });
   battery_state_service_subscribe(battery);
   unobstructed_area_service_subscribe((UnobstructedAreaHandlers){ .did_change = unobstructed_done }, NULL);

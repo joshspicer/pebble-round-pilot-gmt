@@ -5,7 +5,7 @@ var KEY = 'pilot-briefing-gmt-settings';
 // The complications, in the face's SHOW bits (draw.h); the hands and the GMT ring always show.
 var PARTS = [['date', 'Date (sunrise and sunset on a flick)'], ['airport', 'Airport weather'], ['rain', 'Rain'],
   ['temp', 'Temperature'], ['card', 'Next event'], ['icons', 'Status icons']];
-var DEFAULTS = { airport: 'KPAE', fahrenheit: true, seconds: true, demo: false,
+var DEFAULTS = { airport: 'KPAE', fahrenheit: true, seconds: true, flick: true, demo: false,
   date: true, airport_on: true, rain: true, temp: true, card: true, icons: true };
 
 function key(part) { return part === 'airport' ? 'airport_on' : part; }
@@ -38,6 +38,7 @@ function save(response) {
   s.airport = normalized(v.airport);
   s.fahrenheit = !!v.fahrenheit;
   s.seconds = !!v.seconds;
+  s.flick = !!v.flick;
   s.demo = !!v.demo;
   PARTS.forEach(function (p) { s[key(p[0])] = !!v[key(p[0])]; });
   s.saved = true;
@@ -65,6 +66,7 @@ function pageURL() {
     '</head><body><h3>Pilot Briefing GMT</h3>' +
     '<label>Airport (ICAO, blank for none) <input type="text" id="airport" value="' + (s.airport || '') + '"></label>' +
     check('fahrenheit', 'Fahrenheit (if the watch\'s unit setting isn\'t available)') + check('seconds', 'Second hand (uses more battery)') +
+    check('flick', 'More Info on a wrist flick') +
     '<h4>Show</h4>' + PARTS.map(function (p) { return check(key(p[0]), p[1]); }).join('') +
     '<h4>Other</h4>' + check('demo', 'Sample data (for screenshots)') +
     '<button onclick="var v={airport:airport.value};' +

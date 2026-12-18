@@ -30,7 +30,6 @@ static const GRect kCard = {{42, 162}, {176, 50}};
 #define ICON_Y 222
 #define SOON (15 * 60)      // the card turns amber this close to its event
 #define REPORT_MAX_AGE 3300 // an airport report this old is out of date (METARs come hourly; pills.js)
-#define MORE_ARC 3          // More Info's countdown on the rim, px
 #define SUN_ICON 13         // icons.c icons_sun
 #define SUN_GAP 3           // icon to its time
 #define SUN_SPACE 12        // sunrise to sunset
@@ -189,12 +188,6 @@ void draw_face(GContext *ctx, GRect bounds, const FaceState *st) {
     if (st->show & SHOW_ICONS) icons_draw(ctx, GPoint(bounds.size.w / 2, ICON_Y), st);
   }
 
-  if (st->more_left > 0) {
-    // More Info's minute running out, as an arc on the rim from 12 o'clock.
-    graphics_context_set_fill_color(ctx, GColorLightGray);
-    graphics_fill_radial(ctx, bounds, GOvalScaleModeFitCircle, MORE_ARC, 0,
-                         TRIG_MAX_ANGLE * st->more_left / st->more_total);
-  }
   int zone_seconds = (int)(((st->now + offset) % 86400 + 86400) % 86400);
   hands_draw(ctx, bounds, &local, zone_seconds, st->seconds, pal->ring);
 }
