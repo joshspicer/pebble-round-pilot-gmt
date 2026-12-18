@@ -1,0 +1,69 @@
+# Builds the face with the Pebble CLI on every push to main and publishes the .pbw as the "latest"
+# release, so the newest build is always at
+# https://github.com/joshspicer/pebble-round-pilot-gmt/releases/latest/download/pilot-briefing-gmt.pbw
+# (open it on the iPhone and share it to the Pebble app). Pull requests build and test, nothing more.
+# Tooling: pebble-tool from PyPI and the Pebble SDK from Core Devices (developer.repebble.com/sdk).
+name: Build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  PEBBLE_TOOL_VERSION: "5.5.0"
+  PEBBLE_SDK_VERSION: "4.44"
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Test the phone-side logic
+        run: node tests/pills.test.js
+
+      - uses: astral-sh/setup-uv@v6
+
+      - name: Cache the Pebble SDK
+        uses: actions/cache@v4
+        with:
+          path: ~/.local/share/pebble-sdk   # pebble-tool's SDK folder on Linux (pebble_tool/util)
+          key: pebble-sdk-${{ env.PEBBLE_SDK_VERSION }}-${{ runner.os }}
+
+      - name: Install the Pebble CLI and SDK
+        run: |
+          uv tool install --python 3.13 "pebble-tool==$PEBBLE_TOOL_VERSION"
+          pebble sdk activate "$PEBBLE_SDK_VERSION" < /dev/null || pebble sdk install "$PEBBLE_SDK_VERSION" < /dev/null
+
+      - name: Build
+        run: pebble build < /dev/null
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pilot-briefing-gmt
+          path: build/pilot-briefing-gmt.pbw
+
+      - name: Publish as the latest release
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          short=$(git rev-parse --short HEAD)
+          gh release delete latest --yes --cleanup-tag || true
+          gh release create latest build/pilot-briefing-gmt.pbw \
+            --target "$GITHUB_SHA" --latest \
+            --title "Pilot Briefing GMT (main, $short)" \
+            --notes "Built from $short on main by the Build workflow. Open pilot-briefing-gmt.pbw on your iPhone and share it to the Pebble app, or run: pebble install --phone <IP> pilot-briefing-gmt.pbw"
