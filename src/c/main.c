@@ -17,6 +17,7 @@
 #define ASK_MIN_GAP 60        // a tap asks at most once a minute (app.js refresh)
 #define TAP_MS 400            // a touch held longer isn't a tap
 #define TAP_SLOP 24           // pixels a tap may wander
+#define DOUBLE_TAP_MS 500     // a second tap this soon after the first
 #define WATCH_LOW_PERCENT 20
 #define ALARM_AHEAD (24 * 3600)  // the alarm icon shows when the next alarm is within a day
 
@@ -113,21 +114,31 @@ static uint64_t now_ms(void) {
 }
 
 // A tap is a touch that lifts soon, near where it landed. A touch the OS marks non_navigational landed on
-// the idle face (pebble.h TouchEvent): it wakes the watch and does nothing else here, so the touch that
-// lights the screen never changes what it shows.
-static struct { bool live; GPoint at; uint64_t ms; } s_touch;
+// the idle face (pebble.h TouchEvent): on its own it only wakes the watch, so the touch that lights the
+// screen never changes what it shows. Two taps in quick succession count once, idle face or not.
+static struct { bool down, idle, acted; GPoint at; uint64_t ms, last_tap; } s_touch;
 
 static void touch(const TouchEvent *e, void *ctx) {
   GPoint p = GPoint(e->x, e->y);
+  uint64_t now = now_ms();
   if (e->type == TouchEvent_Touchdown) {
-    s_touch.live = !e->non_navigational;
+    s_touch.down = true;
+    s_touch.idle = e->non_navigational;
     s_touch.at = p;
-    s_touch.ms = now_ms();
-  } else if (s_touch.live && abs(p.x - s_touch.at.x) + abs(p.y - s_touch.at.y) > TAP_SLOP) {
-    s_touch.live = false; // a drag, not a tap
-  } else if (e->type == TouchEvent_Liftoff && s_touch.live) {
-    s_touch.live = false;
-    if (now_ms() - s_touch.ms <= TAP_MS) toggle_more();
+    s_touch.ms = now;
+  } else if (s_touch.down && abs(p.x - s_touch.at.x) + abs(p.y - s_touch.at.y) > TAP_SLOP) {
+    s_touch.down = false; // a drag, not a tap
+  } else if (e->type == TouchEvent_Liftoff && s_touch.down) {
+    s_touch.down = false;
+    if (now - s_touch.ms > TAP_MS) return; // a press, not a tap
+    if (s_touch.last_tap && now - s_touch.last_tap <= DOUBLE_TAP_MS) {
+      s_touch.last_tap = 0; // the second of two: acts if the first didn't
+      if (!s_touch.acted) toggle_more();
+      return;
+    }
+    s_touch.last_tap = now;
+    s_touch.acted = !s_touch.idle;
+    if (s_touch.acted) toggle_more();
   }
 }
 

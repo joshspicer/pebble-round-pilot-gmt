@@ -36,7 +36,7 @@ has 64 colours, so:
   ("THU 17 · LON").
 - **More Info is a tap on the screen,** because PebbleOS doesn't give watchfaces the buttons. The wrist flick
   is left alone: it lights the screen, and the touch that wakes the face doesn't count either (TouchService
-  marks it `non_navigational`), so lighting the screen never changes what it shows. A tap changes
+  marks it `non_navigational`), so lighting the screen never changes what it shows. A quick double tap works either way. A tap changes
   every pill, so it's clear you're in it. The date pill shows the next sunrise and sunset. The airport pill shows the report's age, altimeter and temperature/dew point
   ("KPAE 12m · A2995 · 05/03"), grey once the report is over 55 minutes old. The rain pill shows the chance
   of rain, the temperature pill the high and low, and the card the event after next. A tap also asks
@@ -59,13 +59,15 @@ view and a More Info view, and fits itself to its spot's width, falling back to 
 | Sunrise and sunset | both, with sun icons (the next one in a side pill) | "SUNSET IN 2h 5m" | pills |
 | Next event | "16:00 Standup" in a pill; the two-line card | the event after | pills, card |
 | Battery | "WATCH 80%" ("CHARGING 80%") | "PHONE 64%" | pills |
+| Wind | "WIND 18012G20" from the airport's METAR ("18012G20" in a side pill) | the altimeter and the report's age, "A2995 · 12m" | pills |
 | Steps | "4,210 STEPS" (the watch's health tracking) | "3.4 KM · 210 KCAL" | pills |
 
 How it's built:
 - **Watch:** `src/c/comps.c` turns a complication into a *piece* fitted to the room it's given (plain
   text, the coloured airport line, or sun icons with times). `src/c/draw.c` knows the spots: where each one
   is, how much room it has, and its outline. A new complication is an id and a case in `comps.c`.
-- **Phone:** `src/pkjs/catalog.js` lists the spots and complications once. The settings page
+- **Phone:** `src/pkjs/catalog.js` lists the spots and complications once, with each one's wordings
+  (longest first, at rest and on a tap) for the settings page's preview, which fits them as the watch does. The settings page
   (`settings_page.js`) draws its picker from it, `index.js` fetches only what the layout `needs`, and the
   watch gets the layout as `LAYOUT`.
 - Settings from 1.2.0 and earlier (an on/off switch per fixed complication) carry over (`config.js`).
@@ -163,6 +165,7 @@ and stale reports ("KPAE -") change on time with the phone away. Each value is a
 | `PHONE` | the phone's battery, "64" (`phone/phone_state`), for the Battery complication's More Info |
 | `LAYOUT` | each spot's complication, top to bottom: "date,airport,rain,temp,event" (`catalog.js`; "" leaves a spot empty) |
 | `OPTIONS` | the settings page's switches as bits: 1 second hand, 2 More Info on a tap, 4 status icons |
+| `WIND`, `WIND2` | "WIND 18012G20\|18012G20", then "WIND -" once the report is out of date; "A2995 · ^<observed>\|A2995". After a `\|` come shorter wordings, longest first: the watch shows the first that fits (`comps.c` slot_piece) |
 | `REFRESH` | watch → phone: send everything again (every 30 minutes, on a tap, on reconnect) |
 
 The phone side is PebbleKit JS (`src/pkjs`). It needs no API keys: Open-Meteo for temperature, sky, the

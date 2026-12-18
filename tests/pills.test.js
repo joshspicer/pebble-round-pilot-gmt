@@ -78,6 +78,16 @@ test('schedules fit one persist string', function () {
   assert.strictEqual(p.encode([[0, '43° CLOUDY']]), '0\t43° CLOUDY\n');
 });
 
+test('wind: METAR wind with a shorter wording, the altimeter on a tap', function () {
+  var r = { observed: 1000, windDirection: 270, windSpeed: 12, windGust: 20, altimeter: 1014.2 };
+  assert.deepStrictEqual(p.wind(r), [[0, 'WIND 27012G20|27012G20'], [4300, 'WIND -']]);
+  assert.deepStrictEqual(p.windMore(r), [[0, 'A2995 \u00b7 ^1000|A2995']]);
+  assert.deepStrictEqual(p.wind({ observed: 0, windDirection: null, windSpeed: 0 })[0], [0, 'WIND CALM|CALM']);
+  assert.deepStrictEqual(p.wind({ observed: 0, windSpeed: null }), []);
+  assert.deepStrictEqual(p.wind(null), []);
+  assert.deepStrictEqual(p.windMore({ observed: 0 }), []);
+});
+
 test('settings page round trip', function () {
   assert.strictEqual(config.normalized('pae'), 'KPAE');
   assert.strictEqual(config.normalized('KPAEX'), '');

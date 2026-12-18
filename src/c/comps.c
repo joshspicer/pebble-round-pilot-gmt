@@ -16,7 +16,7 @@
 #define SUN_SPACE 12            // sunrise to sunset
 
 static const char *const kIds[COMP_COUNT] = {
-  "", "date", "airport", "rain", "temp", "sun", "event", "battery", "steps",
+  "", "date", "airport", "rain", "temp", "sun", "event", "battery", "steps", "wind",
 };
 
 Comp comp_from_id(const char *id, size_t len) {
@@ -96,11 +96,19 @@ static bool airport_piece(const FaceState *st, int room, Piece *out) {
   return true;
 }
 
-static bool rain_piece(const FaceState *st, int room, Piece *out) {
-  out->kind = PIECE_TEXT;
-  data_pill(SLOT_RAIN, st->more, st->now, out->text, sizeof(out->text));
-  text_expand(out->text, sizeof(out->text), st->now, room);
-  return out->text[0] != '\0';
+// A slot's pill as the phone wrote it, its tokens expanded (text_expand). The phone may give shorter
+// wordings after a "|", longest first ("WIND 180@12|180@12"): the first that fits shows.
+static bool slot_piece(Slot slot, const FaceState *st, int room, Piece *out) {
+  char line[sizeof(out->text)], *alts[4];
+  data_pill(slot, st->more, st->now, line, sizeof(line));
+  text_expand(line, sizeof(line), st->now, room);
+  int n = 0;
+  for (char *p = line; p && n < 4; n++) {
+    alts[n] = p;
+    p = strchr(p, '|');
+    if (p) *p++ = '\0';
+  }
+  return text_piece(out, room, (const char *const *)alts, n);
 }
 
 // "43° CLOUDY", or just "43°" (FacePills.temperature). More Info: "H47 L38".
@@ -193,12 +201,13 @@ bool comp_piece(Comp c, const FaceState *st, int room, Piece *out) {
   switch (c) {
     case COMP_DATE: return date_piece(st, room, out);
     case COMP_AIRPORT: return airport_piece(st, room, out);
-    case COMP_RAIN: return rain_piece(st, room, out);
+    case COMP_RAIN: return slot_piece(SLOT_RAIN, st, room, out);
     case COMP_TEMP: return temp_piece(st, room, out);
     case COMP_SUN: return sun_comp(st, room, out);
     case COMP_EVENT: return event_piece(st, room, out);
     case COMP_BATTERY: return battery_piece(st, room, out);
     case COMP_STEPS: return steps_piece(st, room, out);
+    case COMP_WIND: return slot_piece(SLOT_WIND, st, room, out);
     default: return false;
   }
 }

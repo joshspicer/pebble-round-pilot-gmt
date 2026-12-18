@@ -37,6 +37,8 @@ var STYLE = [
   '.row .text{flex:1;min-width:0}.row .sub{color:var(--muted);font-size:13px;margin-top:2px}',
   '.chip{font-size:12px;font-weight:700;border:1.5px solid var(--line);border-radius:999px;padding:3px 8px;',
   'display:block;color:var(--muted);max-width:42%;flex:none}',
+  '.sub.also{color:var(--accent)}.link{display:block;margin:10px auto 0;font:15px -apple-system,sans-serif;',
+  'background:none;border:0;color:var(--accent);padding:8px}',
   '.check{width:22px;color:var(--accent);font-weight:700;text-align:center}',
   'input[type=checkbox]{appearance:none;-webkit-appearance:none;width:51px;height:31px;border-radius:16px;',
   'background:var(--line);position:relative;flex:none;transition:background .2s}',
@@ -71,13 +73,33 @@ function pageScript(CAT, S) {
     return e;
   }
 
+  // A complication's wordings with the page's airport in them.
+  function words(alts) {
+    var id = document.getElementById('airport').value.trim().toUpperCase() || 'KPAE';
+    return alts.map(function (t) { return t.replace(/\{AIRPORT\}/g, id); });
+  }
+
+  // The names of the other spots that show `id`, for the picker ("Also in the card").
+  function elsewhere(id) {
+    return CAT.SPOTS.filter(function (s) { return s.id !== selected && layout[s.id] === id; })
+      .map(function (s) { return s.name.toLowerCase(); });
+  }
+
+  function isDefault() {
+    return CAT.SPOTS.every(function (s) { return layout[s.id] === CAT.DEFAULT_LAYOUT[s.id]; });
+  }
+
   // Show the first of `alts` that fits `box`, as the watch does (comps.c text_piece); the last is cut with "…".
   function fit(box, alts) {
     var span = el('span', 'fit');
     box.appendChild(span);
+    var range = document.createRange(), cs = getComputedStyle(box);
     for (var i = 0; i < alts.length; i++) {
       span.textContent = alts[i];
-      if (span.scrollWidth <= span.clientWidth) return;
+      // The text's exact width against the room inside the box (scrollWidth rounds, and the box clips).
+      range.selectNodeContents(span);
+      var room = box.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+      if (range.getBoundingClientRect().width <= room + 0.5) return;
     }
   }
 
@@ -112,8 +134,8 @@ function pageScript(CAT, S) {
       d.onclick = function () { selected = s.id; render(); };
       face.appendChild(d);
       if (!c) fit(d, ['+']);
-      else if (s.card) c.card[mode].forEach(function (line) { fit(d, [line]); });
-      else fit(d, c[mode]);
+      else if (s.card) words(c.card[mode]).forEach(function (line) { fit(d, [line]); });
+      else fit(d, words(c[mode]));
     });
     // Hands at 10:08, as watch photos show them; they let taps through to the spots.
     [[304, 64, 7, '#ffaa00'], [48, 104, 7, '#ffaa00'], [140, 106, 3, '#00aaff']].forEach(function (hd) {
@@ -138,13 +160,15 @@ function pageScript(CAT, S) {
       row.appendChild(el('div', 'check', layout[selected] === c.id ? '✓' : ''));
       text.appendChild(el('div', '', c.name));
       text.appendChild(el('div', 'sub', c.id ? 'Tap: ' + c.tap : c.tap));
+      var also = c.id ? elsewhere(c.id) : [];
+      if (also.length) text.appendChild(el('div', 'sub also', 'Also in the ' + also.join(' and the ')));
       row.appendChild(text);
       row.onclick = function () { layout[selected] = c.id; render(); };
       list.appendChild(row);
       if (c.id && !s.card) {
         chip = el('span', 'chip');
         row.appendChild(chip);
-        fit(chip, c[mode]);
+        fit(chip, words(c[mode]));
       }
     });
   }
@@ -154,7 +178,18 @@ function pageScript(CAT, S) {
     for (var i = 0; i < b.length; i++) b[i].className = b[i].getAttribute('data-mode') === mode ? 'on' : '';
   }
 
-  function render() { drawMode(); drawFace(); drawPicker(); }
+  function render() {
+    drawMode();
+    drawFace();
+    drawPicker();
+    document.getElementById('restore').style.display = isDefault() ? 'none' : '';
+  }
+
+  document.getElementById('restore').onclick = function () {
+    CAT.SPOTS.forEach(function (s) { layout[s.id] = CAT.DEFAULT_LAYOUT[s.id]; });
+    render();
+  };
+  document.getElementById('airport').oninput = render;
 
   var modes = document.querySelectorAll('#mode button');
   for (var i = 0; i < modes.length; i++) {
@@ -185,7 +220,7 @@ function toggle(id, label, sub) {
 }
 
 function html(settings, catalog) {
-  var cat = { SPOTS: catalog.SPOTS, COMPS: catalog.COMPS };
+  var cat = { SPOTS: catalog.SPOTS, COMPS: catalog.COMPS, DEFAULT_LAYOUT: catalog.DEFAULT_LAYOUT };
   return '<!DOCTYPE html><html><head><meta charset="utf-8">' +
     '<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">' +
     '<meta name="color-scheme" content="light dark"><title>Pilot Briefing GMT</title><style>' + STYLE +
@@ -193,6 +228,7 @@ function html(settings, catalog) {
     '<div id="mode"><button data-mode="rest">At rest</button><button data-mode="tapped">More Info</button>' +
     '</div><div id="face"></div><p class="hint">Tap a spot on the face to choose what it shows.</p>' +
     '<h2 id="picking"></h2><div class="group" id="picker"></div>' +
+    '<button id="restore" class="link">Restore the original layout</button>' +
     '<h2>Watch</h2><div class="group">' +
     toggle('seconds', 'Second hand', 'Off saves battery: the face redraws once a minute') +
     toggle('tap', 'More Info on a tap', 'Tap the lit screen: it brightens and shows more for a minute') +

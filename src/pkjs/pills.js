@@ -118,12 +118,29 @@ function airport(r, id) {
 function airportMore(r, id) {
   if (!r) return [];
   var parts = [id + ' ^' + r.observed];
-  if (typeof r.altimeter === 'number') parts.push('A' + pad(Math.round(r.altimeter * 0.0295300 * 100), 4));
+  if (typeof r.altimeter === 'number') parts.push(altimeterText(r));
   if (typeof r.temperature === 'number') {
     var c = function (v) { var x = Math.round(v); return (x < 0 ? 'M' : '') + pad(x, 2); };
     parts.push(c(r.temperature) + '/' + (typeof r.dewpoint === 'number' ? c(r.dewpoint) : ''));
   }
   return [[0, parts.join(' · ')]];
+}
+
+// "A2995": hPa to inches of mercury, as US METARs give it.
+function altimeterText(r) { return 'A' + pad(Math.round(r.altimeter * 0.0295300 * 100), 4); }
+
+// The Wind complication: "WIND 18012G20", or "18012G20" where that doesn't fit (the watch takes the first
+// wording after a "|" that fits), and "WIND -" once the report is out of date. More Info: the altimeter
+// and the report's age, "A2995 · ^<observed>".
+function wind(r) {
+  var w = r ? windText(r) : '';
+  if (!w) return [];
+  return [[0, 'WIND ' + w + '|' + w], [r.observed + REPORT_MAX_AGE, 'WIND -']];
+}
+
+function windMore(r) {
+  if (!r || typeof r.altimeter !== 'number') return [];
+  return [[0, altimeterText(r) + ' \u00b7 ^' + r.observed + '|' + altimeterText(r)]];
 }
 
 // "43° CLOUDY" (the watch drops the sky word if it doesn't fit), hidden at `until`.
@@ -200,6 +217,6 @@ function utf8Length(s) { return unescape(encodeURIComponent(s)).length; }
 
 module.exports = {
   parseMetar: parseMetar, trend: trend, trendText: trendText, airport: airport, airportMore: airportMore,
-  ceilingText: ceilingText, windText: windText, temperature: temperature, rain: rain, rainWindows: rainWindows,
+  ceilingText: ceilingText, windText: windText, wind: wind, windMore: windMore, temperature: temperature, rain: rain, rainWindows: rainWindows,
   watchText: watchText, encode: encode, utf8Length: utf8Length
 };

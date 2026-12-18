@@ -5,7 +5,7 @@
 // Complications: the kinds of data a spot on the face can show. The phone's settings page puts one in each
 // spot (pkjs/catalog.js, which lists the same ids); comps.c turns each into what its spot draws.
 typedef enum {
-  COMP_NONE, COMP_DATE, COMP_AIRPORT, COMP_RAIN, COMP_TEMP, COMP_SUN, COMP_EVENT, COMP_BATTERY, COMP_STEPS,
+  COMP_NONE, COMP_DATE, COMP_AIRPORT, COMP_RAIN, COMP_TEMP, COMP_SUN, COMP_EVENT, COMP_BATTERY, COMP_STEPS, COMP_WIND,
   COMP_COUNT
 } Comp;
 

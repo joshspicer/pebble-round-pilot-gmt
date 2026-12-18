@@ -13,13 +13,13 @@ var SPOTS = [
 
 // For the settings page's preview, the wordings the watch falls back through as room runs out (src/c/comps.c),
 // at rest and on a tap (`tapped`); the page shows the first that fits a spot, cutting the last with "…".
-// tap: what a tap (More Info) shows, in words. needs: what the phone fetches. card: the card's two lines.
+// {AIRPORT} is the airport set on the page. tap: what a tap (More Info) shows, in words. needs: what the phone fetches. card: the card's two lines.
 var COMPS = [
   { id: 'date', name: 'Date', tap: 'Sunrise and sunset', needs: 'forecast',
     rest: ['FRI 18'], tapped: ['\u2191 07:53  \u2193 16:19', '\u2193 16:19'] },
   { id: 'airport', name: 'Airport weather', tap: 'Report age, altimeter, temperature/dew point', needs: 'airport',
     rest: ['MVFR \u00b7 BKN029 > IFR 19Z', 'MVFR \u00b7 BKN029', 'MVFR'],
-    tapped: ['KPAE 12m \u00b7 A2995 \u00b7 05/03', 'KPAE 12m \u00b7 A2995', 'KPAE 12m'] },
+    tapped: ['{AIRPORT} 12m \u00b7 A2995 \u00b7 05/03', '{AIRPORT} 12m \u00b7 A2995', '{AIRPORT} 12m'] },
   { id: 'rain', name: 'Rain', tap: 'Chance of rain today', needs: 'forecast',
     rest: ['RAIN 1h 40m', '1h 40m'], tapped: ['RAIN 80%', '80%'] },
   { id: 'temp', name: 'Temperature', tap: 'High and low', needs: 'forecast',
@@ -31,6 +31,8 @@ var COMPS = [
     card: { rest: ['16:00 in 5h 20m', 'Standup'], tapped: ['SAT 09:30', 'Design review'] } },
   { id: 'battery', name: 'Battery', tap: 'Phone battery',
     rest: ['WATCH 80%', 'BATT 80%', '80%'], tapped: ['PHONE 64%', '64%'] },
+  { id: 'wind', name: 'Wind', tap: 'Altimeter and the report\u2019s age', needs: 'airport',
+    rest: ['WIND 18012G20', '18012G20'], tapped: ['A2995 \u00b7 12m', 'A2995'] },
   { id: 'steps', name: 'Steps', tap: 'Distance and calories',
     rest: ['4,210 STEPS', '4,210'], tapped: ['3.4 KM \u00b7 210 KCAL', '3.4 KM'] }
 ];

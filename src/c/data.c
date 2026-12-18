@@ -11,6 +11,8 @@ static uint32_t slot_key(Slot s) {
     case SLOT_RAIN2: return MESSAGE_KEY_RAIN2;
     case SLOT_TEMP: return MESSAGE_KEY_TEMP;
     case SLOT_TEMP2: return MESSAGE_KEY_TEMP2;
+    case SLOT_WIND: return MESSAGE_KEY_WIND;
+    case SLOT_WIND2: return MESSAGE_KEY_WIND2;
     case SLOT_EVENTS: return MESSAGE_KEY_EVENTS;
     case SLOT_SUN: return MESSAGE_KEY_SUN;
     case SLOT_TZ2: return MESSAGE_KEY_TZ2;

@@ -24,7 +24,7 @@ function get(url, done) {
 // Every key, so an emptied pill clears what the watch stored; `only` sends just the keys msg has (the
 // watch keeps each key on its own), for a calendar or battery update between refreshes.
 function send(msg, only) {
-  var keys = ['WX', 'WX2', 'RAIN', 'RAIN2', 'TEMP', 'TEMP2', 'EVENTS', 'SUN', 'TZ2', 'ICONS', 'PHONE'];
+  var keys = ['WX', 'WX2', 'RAIN', 'RAIN2', 'TEMP', 'TEMP2', 'EVENTS', 'SUN', 'TZ2', 'ICONS', 'PHONE', 'WIND', 'WIND2'];
   var out = {};
   keys.forEach(function (k) { if (!only || msg[k] !== undefined) out[k] = msg[k] === undefined ? '' : msg[k]; });
   var s = config.load();
@@ -135,6 +135,8 @@ function refresh() {
     if (airport) {
       msg.WX = pills.encode(pills.airport(r, s.airport));
       msg.WX2 = pills.encode(pills.airportMore(r, s.airport));
+      msg.WIND = pills.encode(pills.wind(r));
+      msg.WIND2 = pills.encode(pills.windMore(r));
     }
     if (!forecast) { done(); return; }
     position(r, function (lat, lon) {
