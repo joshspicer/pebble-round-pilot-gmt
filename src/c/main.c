@@ -154,14 +154,15 @@ static bool close_window(AppTimer **t) {
 }
 
 // A tap lifts soon and near where it landed; a swipe travels SWIPE_PX or more (its farthest point, as the
-// SDK doesn't say a lift carries one); a hold stays put for HOLD_MS. A touch the OS marks non_navigational
-// landed on the idle face (pebble.h TouchEvent: it "must not drive navigation"), so a swipe or hold there
-// only wakes the watch; a double tap counts either way, its first tap the one that wakes it.
-static struct { bool down, idle, moved; GPoint at; int far; } s_touch;
+// SDK doesn't say a lift carries one); a hold stays put for HOLD_MS. TouchEvent's non_navigational isn't
+// used: PebbleOS arms touch only after a touch wake gesture or a button (event_loop.c prv_touch_raw,
+// touch_session_arm), not the wrist flick that lit the screen, so every touch after a flick carries it.
+// The face's gestures are deliberate enough without it: no single tap does anything.
+static struct { bool down, moved; GPoint at; int far; } s_touch;
 
 static void hold_done(void *ctx) {
   s_hold_timer = NULL;
-  if (!s_touch.down || s_touch.moved || s_touch.idle) return;
+  if (!s_touch.down || s_touch.moved) return;
   s_touch.down = false; // its lift is neither a tap nor a swipe
   gestured(GESTURE_HOLD);
 }
@@ -170,7 +171,6 @@ static void touch(const TouchEvent *e, void *ctx) {
   GPoint p = GPoint(e->x, e->y);
   if (e->type == TouchEvent_Touchdown) {
     s_touch.down = true;
-    s_touch.idle = e->non_navigational;
     s_touch.moved = false;
     s_touch.at = p;
     s_touch.far = 0;
@@ -189,7 +189,7 @@ static void touch(const TouchEvent *e, void *ctx) {
   close_window(&s_hold_timer);
   bool quick = close_window(&s_press_timer);
   if (s_touch.far >= SWIPE_PX) {
-    if (!s_touch.idle) gestured(GESTURE_SWIPE);
+    gestured(GESTURE_SWIPE);
   } else if (quick && !s_touch.moved) {
     if (close_window(&s_tap_timer)) gestured(GESTURE_DOUBLE_TAP);
     else open_window(&s_tap_timer, DOUBLE_TAP_MS);

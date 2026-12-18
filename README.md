@@ -54,9 +54,10 @@ has 64 colours, so:
 - **Gestures, one per action** (settings page): a swipe, a double tap, two wrist flicks, a press and hold,
   or off, for More Info and for hiding the hands. A single tap does nothing, and neither does a single wrist
   flick, which the OS keeps for lighting the screen: of two flicks, the second (within 1.5 s) counts. A
-  swipe or hold that lands on the idle face only wakes it (TouchService marks it `non_navigational`). The
-  watch listens only for what the settings use: no touch sensor without a swipe, double tap or hold, and
-  no accelerometer taps without two flicks.
+  swipe or hold counts whatever TouchService's `non_navigational` says, as PebbleOS arms touch only after
+  a touch wake or a button, not the flick that lit the screen. The watch listens only for what the
+  settings use: no touch sensor without a swipe, double tap or hold, and no accelerometer taps without two
+  flicks.
 - **The second hand is a setting** (on by default). With it off, the face redraws once a minute.
 
 ## Spots and complications
