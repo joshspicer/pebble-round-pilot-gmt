@@ -1,0 +1,136 @@
+# Builds the face with the Pebble CLI and publishes it.
+#   - Every push to main replaces the "main" pre-release: the newest build, always at
+#     https://github.com/joshspicer/pebble-round-pilot-gmt/releases/download/main/pilot-briefing-gmt.pbw
+#   - A push to main whose package.json "version" hasn't been released yet uploads that version to the
+#     Pebble appstore and tags it (v1.1.0) with a GitHub release. Every store release needs a version not
+#     used before (developer.repebble.com/guides/appstore-publishing/preparing-a-submission).
+#   - Pull requests build and test only.
+# The appstore trusts this file on main (the app's "Publish from GitHub Actions" setting), so there is no
+# stored credential: the release job asks GitHub for an OIDC token for appstore-api.repebble.com. As the
+# dashboard's template advises, only the release job may mint one, and it runs no code from the repo.
+# The app's store ID is the repository variable PEBBLE_APP_ID; while it's unset nothing goes to the store.
+name: Publish
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  PEBBLE_TOOL_VERSION: "5.5.0"
+  PEBBLE_SDK_VERSION: "4.44"
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Test the phone-side logic
+        run: node tests/pills.test.js
+
+      - id: version
+        run: echo "version=$(node -p "require('./package.json').version")" >> "$GITHUB_OUTPUT"
+
+      - uses: astral-sh/setup-uv@v6
+
+      - name: Cache the Pebble SDK
+        uses: actions/cache@v4
+        with:
+          path: ~/.local/share/pebble-sdk   # pebble-tool's SDK folder on Linux (pebble_tool/util)
+          key: pebble-sdk-${{ env.PEBBLE_SDK_VERSION }}-${{ runner.os }}
+
+      - name: Install the Pebble CLI and SDK
+        run: |
+          uv tool install --python 3.13 "pebble-tool==$PEBBLE_TOOL_VERSION"
+          pebble sdk activate "$PEBBLE_SDK_VERSION" < /dev/null || pebble sdk install "$PEBBLE_SDK_VERSION" < /dev/null
+
+      - name: Build
+        # pebble build names the .pbw after the checkout folder; give it the app's name.
+        run: |
+          pebble build < /dev/null
+          cp build/*.pbw pilot-briefing-gmt.pbw
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pbw
+          path: |
+            pilot-briefing-gmt.pbw
+            screenshots/gabbro_*.png
+            store/description.txt
+
+  main-build:
+    needs: build
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: pbw }
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          short=${GITHUB_SHA::7}
+          gh release delete main --yes --cleanup-tag || true
+          gh release create main pilot-briefing-gmt.pbw --target "$GITHUB_SHA" --prerelease \
+            --title "Latest build of main ($short)" \
+            --notes "The newest build of main ($short), not an appstore release. Open pilot-briefing-gmt.pbw on your iPhone and share it to the Pebble app, or run: pebble install --phone <IP> pilot-briefing-gmt.pbw"
+
+  release:
+    needs: build
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && vars.PEBBLE_APP_ID != ''
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      id-token: write
+    env:
+      VERSION: ${{ needs.build.outputs.version }}
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - id: new
+        name: Is this version new?
+        run: |
+          if gh api "repos/$GH_REPO/git/ref/tags/v$VERSION" > /dev/null 2>&1; then
+            echo "v$VERSION is already released; bump package.json's version to publish."
+            echo "new=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "new=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - if: steps.new.outputs.new == 'true'
+        uses: actions/download-artifact@v4
+        with: { name: pbw }
+
+      - name: Upload to the Pebble appstore
+        if: steps.new.outputs.new == 'true'
+        env:
+          APP_ID: ${{ vars.PEBBLE_APP_ID }}
+        run: |
+          TOKEN=$(curl -fsS -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+            "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=https://appstore-api.repebble.com" | jq -r .value)
+          curl -sS --fail-with-body -H "Authorization: Bearer $TOKEN" \
+            --form-string "version=$VERSION" -F "pbwFile=@pilot-briefing-gmt.pbw" --form-string isPublished=true \
+            "https://appstore-api.repebble.com/api/dashboard/apps/$APP_ID/releases"
+
+      - name: Tag it with a GitHub release
+        if: steps.new.outputs.new == 'true'
+        run: |
+          gh release create "v$VERSION" pilot-briefing-gmt.pbw screenshots/gabbro_*.png store/description.txt \
+            --target "$GITHUB_SHA" --latest --title "Pilot Briefing GMT $VERSION" --generate-notes

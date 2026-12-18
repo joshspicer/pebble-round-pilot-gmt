@@ -92,21 +92,21 @@ the face and iPhone app this one is ported from.
 
 **Newest build of main:** [pilot-briefing-gmt.pbw](https://github.com/joshspicer/pebble-round-pilot-gmt/releases/download/main/pilot-briefing-gmt.pbw).
 Open it on your iPhone and share it to the Pebble app, or run `pebble install --phone <IP> pilot-briefing-gmt.pbw`
-with the Pebble app's Developer Connection on. The Build workflow (`.github/workflows/build.yml`) replaces it
-on every push to main.
+with the Pebble app's Developer Connection on. The Publish workflow (`.github/workflows/publish.yml`)
+replaces it on every push to main.
 
-**Releases** follow the appstore's rules ([preparing a submission][store]): the `.pbw` carries the UUID,
-version, type and platforms, and every release needs a version not used before, as `major.minor.0`.
+**Appstore releases** are automatic. Bump `version` in `package.json` (as `major.minor.0`: 1.1.0, 1.2.0, …)
+and push to main. The workflow uploads that version to the Pebble appstore, where it goes live straight away
+(there's no review queue), then tags it with a GitHub release holding the `.pbw`, the store screenshots
+and the listing text. A push that leaves the version alone only updates the main build: every store
+release needs a version not used before ([preparing a submission][store]).
 
-1. Bump `version` in `package.json` (1.0.0, 1.1.0, …), commit, then tag it: `git tag v1.1.0 && git push --tags`.
-2. The workflow checks the tag matches, builds, and makes a GitHub release with the `.pbw`, the store
-   screenshots (`screenshots/gabbro_*.png`, 260 × 260, unframed, as the store asks) and the listing text
-   (`store/description.txt`).
-3. Upload it to the appstore, either on the [developer dashboard](https://developer.repebble.com/dashboard)
-   (new app: the `.pbw`, name, description, screenshots, and this repo as the source URL; later
-   versions: just the `.pbw` and release notes), or from this folder with the Pebble CLI:
-   `pebble login`, then `pebble publish --release-notes "…"`. Releases go live as soon as they're uploaded:
-   there's no review queue. Watchfaces are listed under Faces automatically.
+Publishing uses the app's "Publish from GitHub Actions" setting on the
+[developer dashboard](https://developer.repebble.com/dashboard), which trusts `publish.yml` on main: no
+stored credentials. The app's store ID is the repository variable `PEBBLE_APP_ID`; while it's unset, nothing
+goes to the store. The listing itself (description, screenshots, banner) is edited on the dashboard:
+`store/description.txt` and `screenshots/gabbro_*.png` (260 × 260, unframed, as the store asks) are the
+text and images to use.
 
 [store]: https://developer.repebble.com/guides/appstore-publishing/preparing-a-submission
 
