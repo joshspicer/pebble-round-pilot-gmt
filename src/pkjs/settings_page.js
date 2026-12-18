@@ -32,7 +32,7 @@ var STYLE = [
   '.num.local{color:#aa5500}.num.tick{background:#aa5500;border-radius:1px}',
   '#face.tapped .num.local{color:#ffaa00}#face.tapped .num.tick{background:#ffaa00}',
   '.hand{position:absolute;left:50%;top:50%;transform-origin:0 50%;border-radius:4px;pointer-events:none;',
-  'box-shadow:0 0 0 2px #000}',
+  'box-shadow:0 0 0 2px #000}.hand.dot{border-radius:50%;margin:0;transform:none}',
   '.group{background:var(--card);border-radius:12px;overflow:hidden}',
   '.row{display:flex;align-items:center;gap:12px;padding:12px 14px;border-top:1px solid var(--line);',
   'cursor:pointer;width:100%;background:none;border-left:0;border-right:0;border-bottom:0;color:inherit;',
@@ -196,8 +196,17 @@ function pageScript(CAT, S) {
         if (!fit(d, [lines[1]], px * CAT.TEXT.title)) { d.removeChild(d.lastChild); fit(d, [lines[1]], px); }
       } else fit(d, words(c[mode]));
     });
-    // Hands at 10:08, as watch photos show them; they let taps through to the spots.
-    [[304, 64, 7, '#ffaa00'], [48, 104, 7, '#ffaa00'], [GMT_ANGLE, 106, 3, '#00aaff']].forEach(function (hd) {
+    // Hands at 10:08, as watch photos show them, drawn as hands.c draws them: the GMT hand first with the dot
+    // at its tip, then the hour and minute hands, then the cap over the hub. They let taps through to the spots.
+    function dot(angle, r, size, color) {
+      var d = el('div', 'hand dot'), rad = angle * Math.PI / 180;
+      d.style.width = d.style.height = 2 * size * k + 'px';
+      d.style.left = (130 + Math.sin(rad) * r - size) * k + 'px';
+      d.style.top = (130 - Math.cos(rad) * r - size) * k + 'px';
+      d.style.background = color;
+      face.appendChild(d);
+    }
+    [[GMT_ANGLE, 106, 3, '#00aaff'], [304, 64, 7, '#ffaa00'], [48, 104, 7, '#ffaa00']].forEach(function (hd, i) {
       var d = el('div', 'hand');
       d.style.width = hd[1] * k + 'px';
       d.style.height = hd[2] * k + 'px';
@@ -205,7 +214,9 @@ function pageScript(CAT, S) {
       d.style.background = hd[3];
       d.style.transform = 'rotate(' + (hd[0] - 90) + 'deg)';
       face.appendChild(d);
+      if (i === 0) dot(hd[0], hd[1], 4, hd[3]);
     });
+    dot(0, 0, 8, '#ffaa00');
   }
 
   function drawPicker() {
