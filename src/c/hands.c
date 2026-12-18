@@ -7,7 +7,6 @@
 // GMT hand: one turn in 24 hours, in UTC or the phone's second zone (named in the date pill;
 // data.c data_zone). It reads against a 24-hour chapter ring at the edge, 24 at the top as on a GMT
 // watch's bezel, in a shade of the hand's colour so the two read as a pair.
-#define HAND_COLOR GColorChromeYellow   // the Hybrid's amber hands; never dimmed (palette.h)
 #define GMT_COLOR GColorVividCerulean
 #define SECOND_COLOR GColorRed
 #define HOUR_LEN 64
@@ -16,6 +15,7 @@
 #define SECOND_LEN 110
 #define SECOND_TAIL 20
 #define HAND_W 7        // the hands read first: full brightness, black keylines, a touch heavier
+#define BOLD_W 10       // bolder, for a glance without the backlight
 #define GMT_W 3
 #define SECOND_W 2
 #define KEYLINE 2       // black edge each side of a hand, so it stands off the text it crosses
@@ -99,7 +99,8 @@ void hands_ring(GContext *ctx, GRect bounds, int zone_seconds, RingStyle style, 
   ring(ctx, grect_center_point(&bounds), style, hour ? hour : 24, ring_color, local_color);
 }
 
-void hands_draw(GContext *ctx, GRect bounds, const struct tm *local, int zone_seconds, bool seconds) {
+void hands_draw(GContext *ctx, GRect bounds, const struct tm *local, int zone_seconds, bool seconds, GColor color,
+                bool bold) {
   GPoint c = grect_center_point(&bounds);
 
   // GMT: under the hour and minute hands, thin, with a round tip (it's the one that reads the ring).
@@ -107,9 +108,10 @@ void hands_draw(GContext *ctx, GRect bounds, const struct tm *local, int zone_se
   hand(ctx, c, gmt, 0, GMT_LEN, GMT_W, GMT_COLOR);
   dot(ctx, at(c, gmt, GMT_LEN), 4, GMT_COLOR);
 
-  hand(ctx, c, TRIG_MAX_ANGLE * ((local->tm_hour % 12) * 60 + local->tm_min) / 720, 0, HOUR_LEN, HAND_W, HAND_COLOR);
-  hand(ctx, c, TRIG_MAX_ANGLE * local->tm_min / 60, 0, MINUTE_LEN, HAND_W, HAND_COLOR);
-  dot(ctx, c, 8, HAND_COLOR);
+  int w = bold ? BOLD_W : HAND_W;
+  hand(ctx, c, TRIG_MAX_ANGLE * ((local->tm_hour % 12) * 60 + local->tm_min) / 720, 0, HOUR_LEN, w, color);
+  hand(ctx, c, TRIG_MAX_ANGLE * local->tm_min / 60, 0, MINUTE_LEN, w, color);
+  dot(ctx, c, w / 2 + 5, color);
 
   if (seconds) {
     int32_t s = TRIG_MAX_ANGLE * local->tm_sec / 60;

@@ -33,7 +33,7 @@ var STYLE = [
   '#face.tapped .num.local{color:#ffaa00}#face.tapped .num.tick{background:#ffaa00}',
   '.hand{position:absolute;left:50%;top:50%;transform-origin:0 50%;border-radius:4px;pointer-events:none;',
   'box-shadow:0 0 0 2px #000}.hand.dot{border-radius:50%;margin:0;transform:none}',
-  '.group{background:var(--card);border-radius:12px;overflow:hidden}',
+  '.group{background:var(--card);border-radius:12px;overflow:hidden}.group+.group{margin-top:12px}',
   '.row{display:flex;align-items:center;gap:12px;padding:12px 14px;border-top:1px solid var(--line);',
   'cursor:pointer;width:100%;background:none;border-left:0;border-right:0;border-bottom:0;color:inherit;',
   'font:inherit;text-align:left}.group>.row:first-child{border-top:0}',
@@ -59,6 +59,7 @@ var STYLE = [
 // Runs in the page, as source text: keep it to what an older web view understands (no arrows or let).
 function pageScript(CAT, S) {
   var layout = S.layout, selected = 'top', mode = 'rest', ring = S.ring || 'gmt';
+  var hands = S.hands || 'amber';
   var picked = { more: S.more, hide: S.hide }; // each action's gesture (catalog.js ACTIONS)
   var face = document.getElementById('face');
   var GMT_ANGLE = 140; // the preview's GMT hand, in degrees: 09:20 on the 24-hour ring
@@ -207,7 +208,9 @@ function pageScript(CAT, S) {
       d.style.background = color;
       face.appendChild(d);
     }
-    [[GMT_ANGLE, 106, 3, '#00aaff'], [304, 64, 7, '#ffaa00'], [48, 104, 7, '#ffaa00']].forEach(function (hd, i) {
+    var color = CAT.HANDS.filter(function (h) { return h.id === hands; })[0].at;
+    var w = document.getElementById('bold').checked ? 10 : 7;
+    [[GMT_ANGLE, 106, 3, '#00aaff'], [304, 64, w, color], [48, 104, w, color]].forEach(function (hd, i) {
       var d = el('div', 'hand');
       d.style.width = hd[1] * k + 'px';
       d.style.height = hd[2] * k + 'px';
@@ -217,7 +220,7 @@ function pageScript(CAT, S) {
       face.appendChild(d);
       if (i === 0) dot(hd[0], hd[1], 4, hd[3]);
     });
-    dot(0, 0, 8, '#ffaa00');
+    dot(0, 0, Math.floor(w / 2) + 5, color);
   }
 
   function drawPicker() {
@@ -281,6 +284,7 @@ function pageScript(CAT, S) {
     drawFace();
     drawPicker();
     drawChoices('rings', CAT.RINGS, ring, function (id) { ring = id; });
+    drawChoices('hands', CAT.HANDS, hands, function (id) { hands = id; });
     CAT.ACTIONS.forEach(drawGestures);
     document.getElementById('restore').style.display = isDefault() ? 'none' : '';
   }
@@ -290,19 +294,20 @@ function pageScript(CAT, S) {
     render();
   };
   document.getElementById('airport').oninput = render;
+  document.getElementById('bold').onchange = render;
 
   var modes = document.querySelectorAll('#mode button');
   for (var i = 0; i < modes.length; i++) {
     modes[i].onclick = function () { mode = this.getAttribute('data-mode'); render(); };
   }
 
-  ['fahrenheit', 'seconds', 'icons', 'demo'].forEach(function (k) {
+  ['fahrenheit', 'seconds', 'bold', 'icons', 'demo'].forEach(function (k) {
     document.getElementById(k).checked = !!S[k];
   });
   document.getElementById('airport').value = S.airport || '';
   document.getElementById('save').onclick = function () {
-    var v = { airport: document.getElementById('airport').value, layout: layout, ring: ring, more: picked.more, hide: picked.hide };
-    ['fahrenheit', 'seconds', 'icons', 'demo'].forEach(function (k) {
+    var v = { airport: document.getElementById('airport').value, layout: layout, ring: ring, hands: hands, more: picked.more, hide: picked.hide };
+    ['fahrenheit', 'seconds', 'bold', 'icons', 'demo'].forEach(function (k) {
       v[k] = document.getElementById(k).checked;
     });
     location.href = 'pebblejs://close#' + encodeURIComponent(JSON.stringify(v));
@@ -320,7 +325,7 @@ function toggle(id, label, sub) {
 }
 
 function html(settings, catalog) {
-  var cat = { SPOTS: catalog.SPOTS, COMPS: catalog.COMPS, TEXT: catalog.TEXT, RINGS: catalog.RINGS, GESTURES: catalog.GESTURES,
+  var cat = { SPOTS: catalog.SPOTS, COMPS: catalog.COMPS, TEXT: catalog.TEXT, RINGS: catalog.RINGS, HANDS: catalog.HANDS, GESTURES: catalog.GESTURES,
     ACTIONS: catalog.ACTIONS,
     DEFAULT_LAYOUT: catalog.DEFAULT_LAYOUT };
   return '<!DOCTYPE html><html><head><meta charset="utf-8">' +
@@ -332,6 +337,8 @@ function html(settings, catalog) {
     '<h2 id="picking"></h2><div class="group" id="picker"></div>' +
     '<button id="restore" class="link">Restore the default layout</button>' +
     '<h2>Ring</h2><div class="group" id="rings"></div>' +
+    '<h2>Hands</h2><div class="group" id="hands"></div><div class="group">' +
+    toggle('bold', 'Bolder hands', 'Wider hour and minute hands, easier to see at a glance') + '</div>' +
     catalog.ACTIONS.map(function (a) { return '<h2>' + a.title + '</h2><div class="group" id="' + a.id + '"></div>'; }).join('') +
     '<h2>Watch</h2><div class="group">' +
     toggle('seconds', 'Second hand', 'Off saves battery: the face redraws once a minute') +

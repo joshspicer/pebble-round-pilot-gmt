@@ -109,6 +109,16 @@ static void card(GContext *ctx, const FaceState *st, const Palette *pal) {
   text_in(ctx, e.title, title, GRect(r.origin.x, r.origin.y + 20, r.size.w, 28));
 }
 
+// The hour and minute hands' colour; they never dim (palette.h).
+static GColor hand_color(const FaceState *st) {
+  switch ((HandColor)(st->options >> OPT_HANDS_SHIFT & OPT_HANDS_MASK)) {
+    case HANDS_YELLOW: return GColorYellow;
+    case HANDS_WHITE: return GColorWhite;
+    case HANDS_AUTO: return st->lit ? GColorChromeYellow : GColorWhite;
+    default: return GColorChromeYellow; // the Hybrid's amber
+  }
+}
+
 void draw_face(GContext *ctx, GRect bounds, const FaceState *st) {
   graphics_context_set_fill_color(ctx, GColorBlack);
   graphics_fill_rect(ctx, bounds, 0, GCornerNone);
@@ -129,5 +139,7 @@ void draw_face(GContext *ctx, GRect bounds, const FaceState *st) {
   int zone_seconds = (int)(((st->now + offset) % 86400 + 86400) % 86400);
   hands_ring(ctx, bounds, zone_seconds, (RingStyle)(st->options >> OPT_RING_SHIFT & OPT_RING_MASK), pal->ring,
              pal->local);
-  if (!st->hands_hidden) hands_draw(ctx, bounds, &local, zone_seconds, st->options & OPT_SECONDS);
+  if (!st->hands_hidden) {
+    hands_draw(ctx, bounds, &local, zone_seconds, st->options & OPT_SECONDS, hand_color(st), st->options & OPT_BOLD);
+  }
 }

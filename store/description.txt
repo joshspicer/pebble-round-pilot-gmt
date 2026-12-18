@@ -10,6 +10,8 @@ The hands come first: bold amber hour and minute hands, a blue GMT hand on a 24-
 
 Swipe across the screen for More Info (the wrist flick just lights it, as usual): everything brightens and shows the report's age, altimeter and temperature/dew point, today's high and low, the chance of rain, sunrise and sunset, and the event after next.
 
+Hard to see the hands without the backlight? Make them yellow, white, or white only while the light is off, and bolder.
+
 A hand in the way? Double-tap and the hands step aside for five seconds, so you can read everything under them. Both gestures are yours to pick: a swipe, a double tap, two wrist flicks or a press and hold.
 
 Make it yours: the settings page is a picture of the face. Tap any spot and choose what it shows: date, airport weather, rain, temperature, sunrise and sunset, your next event, wind and altimeter, battery or steps (from the watch's health tracking), or nothing, down to just the hands and the GMT ring.

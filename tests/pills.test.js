@@ -144,7 +144,16 @@ test('settings from before spots carry over', function () {
   assert.strictEqual(config.load().hide, 'double_tap');
   config.save(encodeURIComponent(JSON.stringify({ more: 'hold', hide: 'hold' })));
   assert.strictEqual(config.load().hide, 'off');
+  // The hands: amber unless set, at 2048; bolder at 2; in the watch's HandColor order (draw.h).
+  assert.strictEqual(config.load().hands, 'amber');
+  config.save(encodeURIComponent(JSON.stringify({ hands: 'auto', bold: true })));
+  assert.strictEqual(config.options(config.load()) >> 11 & 3, 3);
+  assert.strictEqual(config.options(config.load()) & 2, 2);
+  config.save(encodeURIComponent(JSON.stringify({ hands: 'neon' })));
+  assert.strictEqual(config.load().hands, 'amber');
   var d = require('fs').readFileSync(__dirname + '/../src/c/draw.h', 'utf8');
+  var hc = d.match(/enum \{([^}]*)\} HandColor/)[1].match(/HANDS_[A-Z]+/g).map(function (r) { return r.slice(6).toLowerCase(); });
+  assert.deepStrictEqual(hc, catalog.HANDS.map(function (r) { return r.id; }));
   order = d.match(/enum \{([^}]*)\} Gesture/)[1].match(/GESTURE_[A-Z_]+/g).map(function (r) { return r.slice(8).toLowerCase(); });
   assert.deepStrictEqual(order, catalog.GESTURES.map(function (r) { return r.id; }));
   assert.ok(!('airport_on' in s) && !('card' in s));

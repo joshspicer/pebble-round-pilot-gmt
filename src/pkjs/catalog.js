@@ -55,6 +55,15 @@ var RINGS = [
   { id: 'local_numerals', name: '12-hour numerals', sub: 'Local hours as numerals, and the GMT hour' }
 ];
 
+// The hour and minute hands' colours, in the watch's HandColor order (src/c/draw.h), and how they look
+// on the settings page (`at`: the colour an unlit glance sees).
+var HANDS = [
+  { id: 'amber', name: 'Amber', sub: 'The Hybrid\u2019s colour', at: '#ffaa00' },
+  { id: 'yellow', name: 'Yellow', sub: 'Brighter without the backlight, and still warm', at: '#ffff00' },
+  { id: 'white', name: 'White', sub: 'The brightest without the backlight', at: '#ffffff' },
+  { id: 'auto', name: 'White when the light\u2019s off', sub: 'Amber while the backlight is on', at: '#ffffff' }
+];
+
 // The gestures, in the watch's Gesture order (src/c/draw.h), and the actions that each take one of them.
 var GESTURES = [
   { id: 'swipe', name: 'Swipe', sub: 'Across the lit screen, any way' },
@@ -110,6 +119,6 @@ function needs(layout) {
   return out;
 }
 
-module.exports = { SPOTS: SPOTS, COMPS: COMPS, TEXT: TEXT, RINGS: RINGS, GESTURES: GESTURES, ACTIONS: ACTIONS,
+module.exports = { SPOTS: SPOTS, COMPS: COMPS, TEXT: TEXT, RINGS: RINGS, HANDS: HANDS, GESTURES: GESTURES, ACTIONS: ACTIONS,
   DEFAULT_LAYOUT: DEFAULT_LAYOUT, comp: comp, fits: fits,
   normalized: normalized, layoutText: layoutText, needs: needs };

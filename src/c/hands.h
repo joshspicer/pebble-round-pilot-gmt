@@ -8,5 +8,7 @@ typedef enum { RING_GMT, RING_GMT_HOUR, RING_LOCAL_TICKS, RING_LOCAL_NUMERALS } 
 
 // The ring in `ring` (the GMT scale) and `local` (the 12-hour dial), with the GMT hour's numeral.
 void hands_ring(GContext *ctx, GRect bounds, int zone_seconds, RingStyle style, GColor ring, GColor local_color);
-// The hands, over the ring (and everything else): drawn last, or left out while they're hidden.
-void hands_draw(GContext *ctx, GRect bounds, const struct tm *local, int zone_seconds, bool seconds);
+// The hands, over the ring (and everything else): drawn last, or left out while they're hidden. The hour
+// and minute hands are in `color` (draw.c hand_color), wider if `bold`.
+void hands_draw(GContext *ctx, GRect bounds, const struct tm *local, int zone_seconds, bool seconds, GColor color,
+                bool bold);

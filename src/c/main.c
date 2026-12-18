@@ -69,6 +69,7 @@ static void canvas_update(Layer *layer, GContext *ctx) {
     .alarm = alarm,
     .obstructed = open.size.h < bounds.size.h,
     .hands_hidden = s_hide_timer != NULL,
+    .lit = light_is_on(),
   };
   memcpy(st.layout, s_layout, sizeof(s_layout));
   draw_face(ctx, bounds, &st);
@@ -89,8 +90,13 @@ static void tick(struct tm *t, TimeUnits changed) {
   if (time(NULL) - s_last_ask >= ASK_EVERY) ask_phone();
 }
 
-// Every second for the second hand; otherwise once a minute, which saves power.
+static void backlight(bool on) { redraw(); }
+
+// Every second for the second hand; otherwise once a minute, which saves power. The backlight only
+// matters to hands that change with it (HANDS_AUTO).
 static void subscribe(void) {
+  backlight_service_unsubscribe();
+  if ((s_options >> OPT_HANDS_SHIFT & OPT_HANDS_MASK) == HANDS_AUTO) backlight_service_subscribe(backlight);
   TimeUnits unit = s_options & OPT_SECONDS ? SECOND_UNIT : MINUTE_UNIT;
   if (unit == s_unit) return;
   s_unit = unit;
@@ -270,6 +276,7 @@ static void deinit(void) {
   connection_service_unsubscribe();
   battery_state_service_unsubscribe();
   unobstructed_area_service_unsubscribe();
+  backlight_service_unsubscribe();
   window_destroy(s_window);
 }
 

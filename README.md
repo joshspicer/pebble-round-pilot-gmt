@@ -44,6 +44,11 @@ has 64 colours, so:
   12-hour dial: the 24-hour GMT ring; GMT with only the current hour's numeral (the one you read); or a local
   12-hour dial, as ticks or numerals at every other dot, with the GMT hour's numeral still showing (it takes
   the place of a local mark it lands on). The dots for every hour stay in all of them.
+- **Hands for a glance without the backlight** (settings page, Hands). Unlit, the screen shows by the
+  light it reflects, and the Hybrid's amber (FFAA00) reflects no blue and only part of the green, so it
+  reads dimmer than it looks lit. Yellow (FFFF00) reflects nearly what white does, and white the most; or
+  the hands can be white while the light is off and amber while it's on (BacklightService, subscribed only
+  then). "Bolder hands" widens the hour and minute hands from 7 to 10 pixels.
 - **The hands can step aside** for 5 seconds, so a time that puts them over a pill never hides it: a double
   tap unless the settings pick another. The ring stays, and the gesture again brings them back early.
 - **Gestures, one per action** (settings page): a swipe, a double tap, two wrist flicks, a press and hold,
@@ -179,7 +184,7 @@ and stale reports ("KPAE -") change on time with the phone away. Each value is a
 | `ICONS` | `alarm,focus,phone_low,watch_low`; the phone sends phone_low (`phone/phone_state`). The watch adds alarm (`alarm_service_peek_next`), watch_low (≤ 20 %, not charging) and no_phone (app disconnected) itself |
 | `PHONE` | the phone's battery, "64" (`phone/phone_state`), for the Battery complication's More Info |
 | `LAYOUT` | each spot's complication, top to bottom: "date,airport,rain,temp,event" (`catalog.js`; "" leaves a spot empty) |
-| `OPTIONS` | the settings page's switches as bits: 1 second hand, 4 status icons, 8 and 16 the ring's style (0 24-hour GMT, 1 current GMT hour only, 2 12-hour ticks, 3 12-hour numerals), 32 to 128 More Info's gesture and 256 to 1024 hiding's (0 swipe, 1 double tap, 2 two wrist flicks, 3 press and hold, 4 off); bit 2 is unused (More Info on a tap, up to 1.11.0) |
+| `OPTIONS` | the settings page's switches as bits: 1 second hand, 2 bolder hands, 4 status icons, 8 and 16 the ring's style (0 24-hour GMT, 1 current GMT hour only, 2 12-hour ticks, 3 12-hour numerals), 32 to 128 More Info's gesture and 256 to 1024 hiding's (0 swipe, 1 double tap, 2 two wrist flicks, 3 press and hold, 4 off), 2048 and 4096 the hands' colour (0 amber, 1 yellow, 2 white, 3 white while the light is off). Bit 2 was More Info on a tap up to 1.11.0; the watch has kept them under a new persist key since 1.12.0 |
 | `WIND`, `WIND2` | "WIND 18012G20\|18012G20", then "WIND -" once the report is out of date; "A2995 · ^<observed>\|A2995". After a `\|` come shorter wordings, longest first: the watch shows the first that fits (`comps.c` slot_piece) |
 | `REFRESH` | watch → phone: send everything again (every 30 minutes, with More Info, on reconnect) |
 

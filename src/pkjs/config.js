@@ -5,12 +5,12 @@ var catalog = require('./catalog');
 var page = require('./settings_page');
 
 var KEY = 'pilot-briefing-gmt-settings';
-var DEFAULTS = { airport: 'KPAE', fahrenheit: true, seconds: true, icons: false, ring: 'gmt', more: 'swipe',
+var DEFAULTS = { airport: 'KPAE', fahrenheit: true, seconds: true, icons: false, ring: 'gmt', hands: 'amber', bold: false, more: 'swipe',
   hide: 'double_tap', demo: false };
-var OPT = { seconds: 1, icons: 4 };
+var OPT = { seconds: 1, bold: 2, icons: 4 };
 // The watch's OPT_ bits (src/c/draw.h); the ring's style and each action's gesture go in as their index in
 // the catalog's lists, at OPT_RING_SHIFT and the actions' shifts.
-var RING_SHIFT = 3, SHIFT = { more: 5, hide: 8 };
+var RING_SHIFT = 3, HANDS_SHIFT = 11, SHIFT = { more: 5, hide: 8 };
 
 // Before spots (1.2.0), each complication had an on/off switch in a fixed place, all on unless turned off:
 // settings saved then carry over as that layout. Up to 1.3.0 More Info came on a wrist flick (`flick`), up
@@ -55,7 +55,8 @@ function save(response) {
   try { v = JSON.parse(decodeURIComponent(response)); } catch (e) { return false; }
   var s = load();
   s.airport = normalized(v.airport);
-  ['fahrenheit', 'seconds', 'icons', 'demo'].forEach(function (k) { s[k] = !!v[k]; });
+  ['fahrenheit', 'seconds', 'bold', 'icons', 'demo'].forEach(function (k) { s[k] = !!v[k]; });
+  s.hands = index(catalog.HANDS, v.hands) >= 0 ? v.hands : DEFAULTS.hands;
   s.layout = catalog.normalized(v.layout || {});
   s.ring = index(catalog.RINGS, v.ring) >= 0 ? v.ring : DEFAULTS.ring;
   catalog.ACTIONS.forEach(function (a) {
@@ -74,6 +75,7 @@ function options(s) {
   var bits = 0;
   for (var k in OPT) if (s[k]) bits |= OPT[k];
   bits |= Math.max(0, index(catalog.RINGS, s.ring)) << RING_SHIFT;
+  bits |= Math.max(0, index(catalog.HANDS, s.hands)) << HANDS_SHIFT;
   for (var a in SHIFT) bits |= Math.max(0, index(catalog.GESTURES, s[a])) << SHIFT[a];
   return bits;
 }
