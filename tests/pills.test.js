@@ -6,6 +6,7 @@ var p = require('../src/pkjs/pills');
 var config;
 global.localStorage = { s: {}, getItem: function (k) { return this.s[k] || null; }, setItem: function (k, v) { this.s[k] = v; } };
 config = require('../src/pkjs/config');
+var catalog = require('../src/pkjs/catalog');
 var texts = function (s) { return s.map(function (e) { return e[1]; }); };
 var n = 0;
 function test(name, fn) { fn(); n++; console.log('ok ' + n + ' ' + name); }
@@ -80,15 +81,48 @@ test('schedules fit one persist string', function () {
 test('settings page round trip', function () {
   assert.strictEqual(config.normalized('pae'), 'KPAE');
   assert.strictEqual(config.normalized('KPAEX'), '');
-  assert.ok(config.save(encodeURIComponent(JSON.stringify({ airport: 'sea', fahrenheit: false, seconds: false }))));
-  assert.strictEqual(config.load().airport, 'KSEA');
-  assert.strictEqual(config.load().fahrenheit, false);
-  assert.strictEqual(config.load().seconds, false);
-  assert.strictEqual(config.load().flick, false);
-  assert.strictEqual(config.show(config.load()), 0); // nothing ticked: just the hands and GMT ring
-  config.save(encodeURIComponent(JSON.stringify({ airport: 'sea', date: true, airport_on: true, icons: true })));
-  assert.strictEqual(config.show(config.load()), 1 | 2 | 32);
-  assert.strictEqual(config.show({ date: 1, airport_on: 1, rain: 1, temp: 1, card: 1, icons: 1 }), 63);
+  assert.ok(config.save(encodeURIComponent(JSON.stringify({ airport: 'sea', fahrenheit: false, seconds: false,
+    layout: { top: 'steps', wide: 'event', left: '', right: 'nonsense', card: 'rain' } }))));
+  var s = config.load();
+  assert.strictEqual(s.airport, 'KSEA');
+  assert.strictEqual(s.fahrenheit, false);
+  assert.strictEqual(config.options(s), 0); // nothing ticked: no seconds, no flick, no icons
+  // Unknown ids and ones that don't fit their spot (rain on the card) leave the spot empty.
+  assert.deepStrictEqual(s.layout, { top: 'steps', wide: 'event', left: '', right: '', card: '' });
+  config.save(encodeURIComponent(JSON.stringify({ seconds: true, flick: true, icons: true })));
+  s = config.load();
+  assert.strictEqual(config.options(s), 7);
+  assert.strictEqual(catalog.layoutText(s.layout), 'date,airport,rain,temp,event'); // no layout: the defaults
+});
+
+test('settings from before spots carry over', function () {
+  localStorage.s = { 'pilot-briefing-gmt-settings': JSON.stringify({ airport: 'KBFI', saved: true, date: true,
+    airport_on: false, rain: true, temp: false, card: true, icons: false }) };
+  var s = config.load();
+  assert.strictEqual(catalog.layoutText(s.layout), 'date,,rain,,event');
+  assert.strictEqual(s.icons, false);
+  assert.strictEqual(s.airport, 'KBFI');
+  assert.ok(!('airport_on' in s) && !('card' in s));
+  localStorage.s = {};
+});
+
+test('catalog: what each layout fetches, and what fits where', function () {
+  assert.deepStrictEqual(catalog.needs({ top: 'steps', wide: 'battery', left: '', right: '', card: '' }),
+    { airport: false, forecast: false });
+  assert.deepStrictEqual(catalog.needs({ top: 'date', wide: 'airport' }), { airport: true, forecast: true });
+  assert.ok(catalog.fits('event', 'card') && !catalog.fits('steps', 'card') && catalog.fits('steps', 'left'));
+  // Every complication the phone offers is one the watch knows (src/c/comps.c kIds).
+  var c = require('fs').readFileSync(__dirname + '/../src/c/comps.c', 'utf8');
+  catalog.COMPS.forEach(function (comp) { assert.ok(c.indexOf('"' + comp.id + '"') >= 0, comp.id); });
+});
+
+test('settings page: a data URL whose script runs', function () {
+  var url = config.pageURL();
+  assert.ok(url.indexOf('data:text/html;charset=utf-8,') === 0);
+  var html = decodeURIComponent(url.slice(url.indexOf(',') + 1));
+  var script = html.slice(html.indexOf('<script>') + 8, html.indexOf('</script>'));
+  assert.doesNotThrow(function () { new Function(script); }); // it parses
+  assert.ok(html.indexOf('Tap a spot') > 0 && html.indexOf('id="seconds"') > 0);
 });
 
 test('plugin sources: calendar events, phone battery, units', function () {
@@ -106,7 +140,7 @@ test('plugin sources: calendar events, phone battery, units', function () {
   subs['calendar/event'].onData({ instances: [ev(now + 7200, 'Standup'), ev(now - 60, 'Past'),
     ev(now + 600, 'Jet lag with JP and a very long title'), ev(now + 900, 'Holiday', { all_day: { boolean: { value: true } } })] });
   assert.deepStrictEqual(sources.events(subs.x, now), []);
-  assert.strictEqual(sources.eventsText(now), (now + 600) + '\tJet lag with JP and a ve\n' + (now + 7200) + '\tStandup\n');
+  assert.strictEqual(sources.eventsText(now), (now + 600) + '\tJet lag with JP and a very long titl\n' + (now + 7200) + '\tStandup\n');
   subs['phone/phone_state'].onData({ instances: [{ properties: { battery_level: { numericValue: { value: 15 } } } }] });
   assert.strictEqual(sources.icons(), 'phone_low');
   subs['phone/phone_state'].onData({ instances: [{ properties: { battery_level: { numericValue: { value: 80 } } } }] });

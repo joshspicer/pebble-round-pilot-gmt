@@ -74,6 +74,21 @@ static GColor word_color(const char *w, bool stale, const Palette *pal) {
   return pal->text;
 }
 
+void text_ellipsize(char *s, GFont f, int room) {
+  if (text_w(s, f) <= room) return;
+  size_t len = strlen(s);
+  while (len > 0) {
+    // Back off a word if one ends within the last third, else a character (not mid UTF-8 sequence).
+    char *space = strrchr(s, ' ');
+    if (space && space > s && (size_t)(space - s) * 3 > len * 2) len = space - s;
+    else do len--; while (len > 0 && (s[len] & 0xC0) == 0x80);
+    s[len] = '\0';
+    char with[96];
+    snprintf(with, sizeof(with), "%s\xe2\x80\xa6", s); // "…"
+    if (text_w(with, f) <= room) { strcpy(s, with); return; }
+  }
+}
+
 void text_fit_tail(char *text, int room) {
   char *dot;
   while (text_w(text, s_small) > room && (dot = strstr(text, " " SEP " ")) != NULL) {

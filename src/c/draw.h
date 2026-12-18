@@ -1,20 +1,21 @@
 #pragma once
 #include <pebble.h>
+#include "comps.h"
 
-// Which complications show (a setting: SHOW). The hands and the GMT ring always do.
-enum { SHOW_DATE = 1, SHOW_AIRPORT = 2, SHOW_RAIN = 4, SHOW_TEMP = 8, SHOW_CARD = 16, SHOW_ICONS = 32,
-       SHOW_ALL = 63 };
+// The face's settings (OPTIONS, a bitmask from the settings page). The hands and the GMT ring always show.
+enum { OPT_SECONDS = 1, OPT_FLICK = 2, OPT_ICONS = 4, OPT_DEFAULT = 7 };
 
-// What the face shows that isn't in data.c: the watch's own state.
-typedef struct {
+// What the face shows that isn't in data.c: the watch's own state and settings.
+typedef struct FaceState {
   time_t now;
-  bool more;          // More Info is on (a wrist flick)
-  bool phone;         // the Pebble app is connected
-  bool watch_low;     // the watch's battery is low and not charging
-  bool seconds;       // draw the second hand (a setting)
-  int show;           // SHOW_ bits
-  bool alarm;         // a watch alarm goes off within a day (alarm_service_peek_next)
-  bool obstructed;    // the system covers part of the screen (layer_get_unobstructed_bounds)
+  bool more;                // More Info is on (a wrist flick)
+  bool phone;               // the Pebble app is connected
+  BatteryChargeState battery;
+  bool watch_low;           // the watch's battery is low and not charging
+  int options;              // OPT_ bits
+  Comp layout[SPOT_COUNT];  // what each spot shows (a setting: LAYOUT)
+  bool alarm;               // a watch alarm goes off within a day (alarm_service_peek_next)
+  bool obstructed;          // the system covers part of the screen (layer_get_unobstructed_bounds)
 } FaceState;
 
 void draw_init(void);

@@ -14,7 +14,7 @@
 var pills = require('./pills');
 
 var PHONE_LOW = 20;     // percent, as the iPhone app's phone_low icon
-var EVENT_TITLE = 24;   // characters kept per title: the card shows one line, and values must fit 255 bytes
+var EVENT_TITLE = 36;   // characters kept per title: the watch cuts it to fit ("…"); values must fit 255 bytes
 
 var state = { events: null, phoneBattery: null, fahrenheit: null };
 
@@ -72,6 +72,9 @@ function eventsText(now) {
 }
 function icons() { return state.phoneBattery !== null && state.phoneBattery <= PHONE_LOW ? 'phone_low' : ''; }
 function fahrenheit() { return state.fahrenheit; }
+// The phone's battery as the watch wants it: "64", or "" before the source has answered.
+function phoneBattery() { return state.phoneBattery === null ? '' : String(Math.round(state.phoneBattery)); }
 
 module.exports = { subscribe: subscribe, eventsText: eventsText, icons: icons, fahrenheit: fahrenheit,
+  phoneBattery: phoneBattery,
   events: events };

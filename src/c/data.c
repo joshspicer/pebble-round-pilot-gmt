@@ -14,6 +14,8 @@ static uint32_t slot_key(Slot s) {
     case SLOT_EVENTS: return MESSAGE_KEY_EVENTS;
     case SLOT_SUN: return MESSAGE_KEY_SUN;
     case SLOT_TZ2: return MESSAGE_KEY_TZ2;
+    case SLOT_PHONE: return MESSAGE_KEY_PHONE;
+    case SLOT_LAYOUT: return MESSAGE_KEY_LAYOUT;
     default: return MESSAGE_KEY_ICONS;
   }
 }
@@ -169,3 +171,5 @@ bool data_has_icon(const char *name) {
   }
   return false;
 }
+
+const char *data_text(Slot slot) { return s_slots[slot]; }

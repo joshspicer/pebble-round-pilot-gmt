@@ -6,6 +6,7 @@ var pills = require('./pills');
 var config = require('./config');
 var demo = require('./demo');
 var sources = require('./sources');
+var catalog = require('./catalog');
 
 function get(url, done) {
   var x = new XMLHttpRequest();
@@ -23,13 +24,12 @@ function get(url, done) {
 // Every key, so an emptied pill clears what the watch stored; `only` sends just the keys msg has (the
 // watch keeps each key on its own), for a calendar or battery update between refreshes.
 function send(msg, only) {
-  var keys = ['WX', 'WX2', 'RAIN', 'RAIN2', 'TEMP', 'TEMP2', 'EVENTS', 'SUN', 'TZ2', 'ICONS'];
+  var keys = ['WX', 'WX2', 'RAIN', 'RAIN2', 'TEMP', 'TEMP2', 'EVENTS', 'SUN', 'TZ2', 'ICONS', 'PHONE'];
   var out = {};
   keys.forEach(function (k) { if (!only || msg[k] !== undefined) out[k] = msg[k] === undefined ? '' : msg[k]; });
   var s = config.load();
-  out.SECONDS = s.seconds ? 1 : 0;
-  out.FLICK = s.flick ? 1 : 0;
-  out.SHOW = config.show(s);
+  out.LAYOUT = catalog.layoutText(s.layout);
+  out.OPTIONS = config.options(s);
   Pebble.sendAppMessage(out, function () { console.log('Pilot Briefing GMT: sent'); },
     function (e) { console.log('Pilot Briefing GMT: send failed ' + JSON.stringify(e)); });
 }
@@ -124,11 +124,13 @@ function refresh() {
     if (run !== refreshes) return; // a newer refresh (a new unit, say) is under way: its result wins
     msg.EVENTS = sources.eventsText(Date.now() / 1000) || '';
     msg.ICONS = sources.icons();
+    msg.PHONE = sources.phoneBattery();
     send(msg);
   };
-  // Fetch only what shows: the airport pill needs the METAR and TAF; everything else the forecast.
-  var airport = s.airport_on ? s.airport : '';
-  var forecast = s.date || s.rain || s.temp || s.card;
+  // Fetch only what some spot shows (catalog.js `needs`).
+  var need = catalog.needs(s.layout);
+  var airport = need.airport ? s.airport : '';
+  var forecast = need.forecast;
   airportReport(airport, function (r) {
     if (airport) {
       msg.WX = pills.encode(pills.airport(r, s.airport));
@@ -153,7 +155,8 @@ function sourceChanged(what) {
     if (usedFahrenheit !== null && sources.fahrenheit() !== usedFahrenheit) refresh();
     return;
   }
-  send({ EVENTS: sources.eventsText(Date.now() / 1000) || '', ICONS: sources.icons() }, true);
+  send({ EVENTS: sources.eventsText(Date.now() / 1000) || '', ICONS: sources.icons(), PHONE: sources.phoneBattery() },
+    true);
 }
 
 Pebble.addEventListener('ready', function () {

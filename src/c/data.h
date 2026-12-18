@@ -6,7 +6,7 @@
 // One slot per message key (data.c slot_key).
 typedef enum {
   SLOT_WX, SLOT_WX2, SLOT_RAIN, SLOT_RAIN2, SLOT_TEMP, SLOT_TEMP2,
-  SLOT_EVENTS, SLOT_SUN, SLOT_TZ2, SLOT_ICONS, SLOT_COUNT
+  SLOT_EVENTS, SLOT_SUN, SLOT_TZ2, SLOT_ICONS, SLOT_PHONE, SLOT_LAYOUT, SLOT_COUNT
 } Slot;
 
 // PERSIST_STRING_MAX_LENGTH is 256 (pebble.h), so every value fits one persist key; the phone keeps
@@ -35,3 +35,6 @@ void data_zone(time_t now, char *label, size_t size, int *offset);
 
 // Phone-set status icons ("phone_low,alarm").
 bool data_has_icon(const char *name);
+
+// A slot's value as sent: SLOT_PHONE ("64", the phone's battery %) and SLOT_LAYOUT (README.md).
+const char *data_text(Slot slot);

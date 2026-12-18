@@ -10,6 +10,6 @@ The hands come first: bold amber hour and minute hands, a blue GMT hand on a 24-
 
 Flick your wrist for More Info: everything brightens and shows the report's age, altimeter and temperature/dew point, today's high and low, the chance of rain, sunrise and sunset, and the event after next.
 
-Every complication can be turned off in settings, down to just the hands and the GMT ring.
+Make it yours: the settings page is a picture of the face. Tap any spot and choose what it shows: date, airport weather, rain, temperature, sunrise and sunset, your next event, battery or steps (from the watch's health tracking), or nothing, down to just the hands and the GMT ring.
 
 Weather from Open-Meteo, aviation reports from aviationweather.gov. No accounts or API keys.

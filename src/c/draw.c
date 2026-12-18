@@ -4,14 +4,14 @@
 #include "icons.h"
 #include "palette.h"
 #include "text.h"
-#include <stdlib.h>
 #include <string.h>
 
 // The At a Glance layout (apps/ataglance/art/layouts.py) moved to a 260 × 260 round screen (gabbro,
-// developer.repebble.com/guides/tools-and-resources/hardware-information). Rows from the top: the date
-// pill (the Hybrid's UTC-hour pill is the GMT hand here), the airport pill, rain and temperature pills
-// either side of the hub (the same size and distance from it, like the Hybrid's 84 px pair), the event
-// card, then status icons where the circle narrows. All of it stays clear of the GMT ring's numerals.
+// developer.repebble.com/guides/tools-and-resources/hardware-information), as spots that each show the
+// complication the settings put there (comps.c). From the top: a pill sized to its content (the Hybrid's
+// UTC-hour pill is the GMT hand here), a wide pill, a pair either side of the hub (the same size and
+// distance from it, like the Hybrid's 84 px pair), the card, then status icons where the circle narrows.
+// All of it stays clear of the GMT ring's numerals.
 //
 // Colour only where it means something: flight categories in theirs, the card amber when its event is
 // close. At rest everything here recedes (palette.c) so the hands read first; a flick brings it up.
@@ -19,20 +19,19 @@ _Static_assert(PBL_DISPLAY_WIDTH == 260 && PBL_DISPLAY_HEIGHT == 260, "layout is
 #define PILL_H 26
 #define STROKE 2
 #define PAD 7
-#define DATE_Y 35
-#define DATE_MIN_W 82
-#define DATE_MAX_W 150      // clear of the 22 and 2 numerals, inside the circle at y 35
-static const GRect kWx = {{36, 69}, {188, PILL_H}};
-static const GRect kRain = {{22, 117}, {94, PILL_H}};
-static const GRect kTemp = {{144, 117}, {94, PILL_H}};
-static const GRect kCard = {{42, 162}, {176, 50}};
-#define SIDE_ROOM (94 - 2 * 5) // text room in the side pills: their rounded ends allow 5 px each side
+#define TOP_Y 35
+#define TOP_MIN_W 82
+#define TOP_MAX_W 150       // clear of the 22 and 2 numerals, inside the circle at y 35
+#define END_ROOM 5          // a pill's rounded ends leave text this close to them
+static const GRect kSpots[SPOT_COUNT] = {
+  [SPOT_TOP] = {{55, TOP_Y}, {TOP_MAX_W, PILL_H}},  // the widest it grows; centred on its content
+  [SPOT_WIDE] = {{36, 69}, {188, PILL_H}},
+  [SPOT_LEFT] = {{22, 117}, {94, PILL_H}},
+  [SPOT_RIGHT] = {{144, 117}, {94, PILL_H}},
+  [SPOT_CARD] = {{42, 162}, {176, 50}},
+};
 #define ICON_Y 222
 #define SOON (15 * 60)      // the card turns amber this close to its event
-#define REPORT_MAX_AGE 3300 // an airport report this old is out of date (METARs come hourly; pills.js)
-#define SUN_ICON 13         // icons.c icons_sun
-#define SUN_GAP 3           // icon to its time
-#define SUN_SPACE 12        // sunrise to sunset
 
 void draw_init(void) { text_init(); }
 
@@ -42,152 +41,72 @@ static void outline(GContext *ctx, GRect r, int radius, GColor c) {
   graphics_draw_round_rect(ctx, r, radius);
 }
 
-static void pill(GContext *ctx, GRect r, const char *text, const Palette *pal) {
-  if (!text[0]) return; // "" hides the pill (README.md)
+// Text room in a pill: the wide and top pills keep PAD each side, the side pills only END_ROOM.
+static int room(Spot s) {
+  if (s == SPOT_TOP) return TOP_MAX_W - 2 * PAD - 8;
+  return kSpots[s].size.w - 2 * (s == SPOT_WIDE ? PAD : END_ROOM);
+}
+
+// One pill: its complication fitted to the spot, drawn in an outline. The top pill is sized to what it holds.
+static void pill(GContext *ctx, Spot s, const FaceState *st, const Palette *pal) {
+  Piece p;
+  if (!comp_piece(st->layout[s], st, room(s), &p)) return;
+  GRect r = kSpots[s];
+  if (s == SPOT_TOP) {
+    int w = piece_width(&p) + 2 * PAD + 8;
+    w = w < TOP_MIN_W ? TOP_MIN_W : w > TOP_MAX_W ? TOP_MAX_W : w;
+    r = GRect(PBL_DISPLAY_WIDTH / 2 - w / 2, TOP_Y, w, PILL_H);
+  }
   outline(ctx, r, PILL_H / 2, pal->outline);
-  graphics_context_set_text_color(ctx, pal->text);
-  text_in(ctx, text, text_small(), r);
+  piece_draw(ctx, &p, r, pal);
 }
 
-static void upcase(char *s) { for (; *s; s++) if (*s >= 'a' && *s <= 'z') *s -= 32; }
-
-static void weekday(const struct tm *t, char *out, size_t size) {
-  strftime(out, size, "%a", t);
-  upcase(out);
-}
-
-// The top pill, sized to content `w` px wide and centred under the 24.
-static GRect top_pill(int w) {
-  w += 2 * PAD + 8;
-  if (w < DATE_MIN_W) w = DATE_MIN_W;
-  if (w > DATE_MAX_W) w = DATE_MAX_W;
-  return GRect(PBL_DISPLAY_WIDTH / 2 - w / 2, DATE_Y, w, PILL_H);
-}
-
-// More Info's top pill: the next sunrise and sunset, soonest first, each a sun icon and a clock time.
-// False if the phone hasn't sent them.
-static bool sun_pill(GContext *ctx, time_t now, const Palette *pal) {
-  time_t rise, set;
-  data_next_sun(now, &rise, &set);
-  bool rise_first = rise && (!set || rise < set);
-  time_t at[2] = { rise_first ? rise : set, rise_first ? set : rise };
-  int n = at[1] ? 2 : at[0] ? 1 : 0;
-  if (!n) return false;
-  char t[2][8];
-  int w = (n - 1) * SUN_SPACE;
-  for (int i = 0; i < n; i++) {
-    text_clock(at[i], t[i], sizeof(t[i]));
-    w += SUN_ICON + SUN_GAP + text_w(t[i], text_small());
-  }
-  GRect r = top_pill(w);
-  outline(ctx, r, PILL_H / 2, pal->outline);
-  graphics_context_set_text_color(ctx, pal->text);
-  int x = r.origin.x + (r.size.w - w) / 2;
-  for (int i = 0; i < n; i++) {
-    icons_sun(ctx, GPoint(x, r.origin.y + PILL_H / 2 - 7), i == 0 ? rise_first : !rise_first, pal->text);
-    x += SUN_ICON + SUN_GAP;
-    int tw = text_w(t[i], text_small());
-    text_in(ctx, t[i], text_small(), GRect(x, r.origin.y, tw, PILL_H));
-    x += tw + SUN_SPACE;
-  }
-  return true;
-}
-
-// "THU 17", naming a second zone if the GMT hand shows one ("THU 17 · LON"); in More Info, sun times.
-static void date_pill(GContext *ctx, const FaceState *st, const struct tm *local, const char *zone,
-                      const Palette *pal) {
-  if (st->more && sun_pill(ctx, st->now, pal)) return;
-  char wd[8], date[24];
-  weekday(local, wd, sizeof(wd));
-  if (!strcmp(zone, "Z")) snprintf(date, sizeof(date), "%s %d", wd, local->tm_mday);
-  else snprintf(date, sizeof(date), "%s %d \xc2\xb7 %s", wd, local->tm_mday, zone);
-  pill(ctx, top_pill(text_w(date, text_small())), date, pal);
-}
-
-static void airport_pill(GContext *ctx, const FaceState *st, const Palette *pal) {
-  char wx[96];
-  data_pill(SLOT_WX, st->more, st->now, wx, sizeof(wx));
-  if (!wx[0]) return;
-  // More Info carries the report's time ("KPAE ^<observed>"): its age, grey past REPORT_MAX_AGE.
-  char *obs = strchr(wx, '^');
-  bool old = obs && st->now - (time_t)strtol(obs + 1, NULL, 10) >= REPORT_MAX_AGE;
-  text_expand(wx, sizeof(wx), st->now, kWx.size.w);
-  if (obs) text_fit_tail(wx, kWx.size.w - 2 * PAD);
-  else text_fit_wx(wx, kWx.size.w - 2 * PAD);
-  outline(ctx, kWx, PILL_H / 2, pal->outline);
-  text_wx(ctx, wx, kWx, old, pal);
-}
-
-static void rain_pill(GContext *ctx, const FaceState *st, const Palette *pal) {
-  char rain[32];
-  data_pill(SLOT_RAIN, st->more, st->now, rain, sizeof(rain));
-  text_expand(rain, sizeof(rain), st->now, SIDE_ROOM);
-  pill(ctx, kRain, rain, pal);
-}
-
-// "43° CLOUDY", or just "43°" if both don't fit (FacePills.temperature).
-static void temp_pill(GContext *ctx, const FaceState *st, const Palette *pal) {
-  char temp[32];
-  data_pill(SLOT_TEMP, st->more, st->now, temp, sizeof(temp));
-  char *space = strchr(temp, ' ');
-  if (space && text_w(temp, text_small()) > SIDE_ROOM) *space = '\0';
-  pill(ctx, kTemp, temp, pal);
-}
-
-// The title on one line, cut at a word boundary if too long (app.js clip: a clean cut reads better).
-static void clip(char *s, int room) {
-  while (text_w(s, text_title()) > room) {
-    char *space = strrchr(s, ' ');
-    if (space && space != s) *space = '\0';
-    else s[strlen(s) - 1] = '\0';
-  }
-}
-
-// "22:08 in 5h 20m" today, "FRI 18:48" on another day.
+// The next event: "22:08 in 5h 20m" today or "FRI 18:48" later, over its title. A long title drops to the
+// smaller font before it's cut ("…"). More Info: the event after.
 static void card(GContext *ctx, const FaceState *st, const Palette *pal) {
   Event e;
   if (!data_event(st->now, st->more ? 1 : 0, &e)) return;
+  GRect r = kSpots[SPOT_CARD];
   char when[32], clock[8];
   text_clock(e.start, clock, sizeof(clock));
-  struct tm today = *localtime(&st->now);
+  struct tm now = *localtime(&st->now);
   struct tm *day = localtime(&e.start);
   int left = (int)(e.start - st->now);
-  if (day->tm_yday == today.tm_yday && day->tm_year == today.tm_year) {
+  if (day->tm_yday == now.tm_yday && day->tm_year == now.tm_year) {
     char span[12];
     text_countdown(left, span, sizeof(span));
     snprintf(when, sizeof(when), "%s in %s", clock, span);
   } else {
-    char wd[8];
-    weekday(day, wd, sizeof(wd));
-    snprintf(when, sizeof(when), "%s %s", wd, clock);
+    strftime(when, sizeof(when), "%a ", day);
+    for (char *c = when; *c; c++) if (*c >= 'a' && *c <= 'z') *c -= 32;
+    strncat(when, clock, sizeof(when) - strlen(when) - 1);
   }
-  clip(e.title, kCard.size.w - 2 * PAD);
-  outline(ctx, kCard, 8, left <= SOON ? pal->soon : pal->outline);
+  int title_room = r.size.w - 2 * PAD;
+  GFont title = text_w(e.title, text_title()) <= title_room ? text_title() : text_small();
+  text_ellipsize(e.title, title, title_room);
+  outline(ctx, r, 8, left <= SOON ? pal->soon : pal->outline);
   graphics_context_set_text_color(ctx, pal->text);
-  text_in(ctx, when, text_small(), GRect(kCard.origin.x, kCard.origin.y + 2, kCard.size.w, 20));
-  text_in(ctx, e.title, text_title(), GRect(kCard.origin.x, kCard.origin.y + 20, kCard.size.w, 28));
+  text_in(ctx, when, text_small(), GRect(r.origin.x, r.origin.y + 2, r.size.w, 20));
+  text_in(ctx, e.title, title, GRect(r.origin.x, r.origin.y + 20, r.size.w, 28));
 }
 
 void draw_face(GContext *ctx, GRect bounds, const FaceState *st) {
   graphics_context_set_fill_color(ctx, GColorBlack);
   graphics_fill_rect(ctx, bounds, 0, GCornerNone);
-  struct tm local = *localtime(&st->now);
   const Palette *pal = palette(st->more);
-  char zone[4];
-  int offset;
-  data_zone(st->now, zone, sizeof(zone), &offset);
 
-  if (st->show & SHOW_DATE) date_pill(ctx, st, &local, zone, pal);
-  if (st->show & SHOW_AIRPORT) airport_pill(ctx, st, pal);
-  if (st->show & SHOW_RAIN) rain_pill(ctx, st, pal);
-  if (st->show & SHOW_TEMP) temp_pill(ctx, st, pal);
+  for (Spot s = SPOT_TOP; s <= SPOT_RIGHT; s++) pill(ctx, s, st, pal);
   // When the system draws over the bottom of the screen (pebble.h UnobstructedArea), the card and icons
   // give way rather than being half covered.
   if (!st->obstructed) {
-    if (st->show & SHOW_CARD) card(ctx, st, pal);
-    if (st->show & SHOW_ICONS) icons_draw(ctx, GPoint(bounds.size.w / 2, ICON_Y), st);
+    if (st->layout[SPOT_CARD] == COMP_EVENT) card(ctx, st, pal);
+    if (st->options & OPT_ICONS) icons_draw(ctx, GPoint(bounds.size.w / 2, ICON_Y), st);
   }
 
+  struct tm local = *localtime(&st->now);
+  char zone[4];
+  int offset;
+  data_zone(st->now, zone, sizeof(zone), &offset);
   int zone_seconds = (int)(((st->now + offset) % 86400 + 86400) % 86400);
-  hands_draw(ctx, bounds, &local, zone_seconds, st->seconds, pal->ring);
+  hands_draw(ctx, bounds, &local, zone_seconds, st->options & OPT_SECONDS, pal->ring);
 }

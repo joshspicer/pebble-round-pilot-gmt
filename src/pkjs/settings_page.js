@@ -1,0 +1,183 @@
+// The settings page the Pebble app opens for the face: a data: URL, so nothing is hosted. Its top is a
+// preview of the round face: tap a spot to pick what it shows from the complications that fit there
+// (catalog.js). Below are the switches and the airport. Save returns everything through
+// pebblejs://close#<json> (config.js save). The page sets every colour itself, following the phone's light
+// or dark mode, because the Pebble app shows it on its own background (sometimes dark).
+
+var STYLE = [
+  ':root{color-scheme:light dark;--bg:#f2f2f7;--card:#fff;--fg:#111;--muted:#6e6e73;--line:#d1d1d6;',
+  '--accent:#0a84ff;--amber:#ffaa00;--gmt:#00aaff}',
+  '@media (prefers-color-scheme:dark){:root{--bg:#000;--card:#1c1c1e;--fg:#f2f2f2;--muted:#98989f;',
+  '--line:#38383a}}',
+  '*{box-sizing:border-box}body{margin:0;font:16px -apple-system,system-ui,sans-serif;background:var(--bg);',
+  'color:var(--fg);padding:16px 16px 96px}h1{font-size:22px;margin:4px 0 16px}',
+  'h2{font-size:13px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);',
+  'margin:24px 4px 8px}.hint{color:var(--muted);font-size:14px;text-align:center;margin:10px 0 0}',
+  '#face{position:relative;width:min(300px,84vw);aspect-ratio:1;margin:0 auto;border-radius:50%;',
+  'background:#000;box-shadow:0 0 0 6px #8e8e93,0 0 0 9px #3a3a3c;overflow:hidden;font-weight:700;',
+  '-webkit-user-select:none;user-select:none}',
+  '.spot{position:absolute;display:flex;align-items:center;justify-content:center;border:2px solid #555;',
+  'color:#bbb;background:#000;border-radius:999px;white-space:nowrap;overflow:hidden;cursor:pointer;',
+  'padding:0 4px;font-family:-apple-system,system-ui,sans-serif}',
+  '.spot.card{border-radius:10px;flex-direction:column;line-height:1.15}',
+  '.spot.empty{border-style:dashed;color:#555}.spot.sel{border-color:var(--accent);color:#fff;',
+  'box-shadow:0 0 0 2px rgba(10,132,255,.45)}',
+  '.num{position:absolute;color:#1f6f9f;transform:translate(-50%,-50%);font-family:-apple-system,sans-serif}',
+  '.hand{position:absolute;left:50%;top:50%;transform-origin:0 50%;border-radius:4px;pointer-events:none;',
+  'box-shadow:0 0 0 2px #000}',
+  '.group{background:var(--card);border-radius:12px;overflow:hidden}',
+  '.row{display:flex;align-items:center;gap:12px;padding:12px 14px;border-top:1px solid var(--line);',
+  'cursor:pointer;width:100%;background:none;border-left:0;border-right:0;border-bottom:0;color:inherit;',
+  'font:inherit;text-align:left}.group>.row:first-child{border-top:0}',
+  '.row .text{flex:1;min-width:0}.row .sub{color:var(--muted);font-size:13px;margin-top:2px}',
+  '.chip{font-size:12px;font-weight:700;border:1.5px solid var(--line);border-radius:999px;padding:3px 8px;',
+  'white-space:nowrap;color:var(--muted);max-width:42%;overflow:hidden;text-overflow:ellipsis}',
+  '.check{width:22px;color:var(--accent);font-weight:700;text-align:center}',
+  'input[type=checkbox]{appearance:none;-webkit-appearance:none;width:51px;height:31px;border-radius:16px;',
+  'background:var(--line);position:relative;flex:none;transition:background .2s}',
+  'input[type=checkbox]:checked{background:#34c759}input[type=checkbox]::after{content:"";position:absolute;',
+  'top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:#fff;transition:left .2s;',
+  'box-shadow:0 1px 3px rgba(0,0,0,.3)}input[type=checkbox]:checked::after{left:22px}',
+  'input[type=text]{font:inherit;width:5.5em;text-transform:uppercase;background:var(--bg);color:var(--fg);',
+  'border:1px solid var(--line);border-radius:8px;padding:6px 8px;text-align:center}',
+  '.bar{position:fixed;left:0;right:0;bottom:0;padding:12px 16px calc(12px + env(safe-area-inset-bottom));',
+  'background:var(--bg);border-top:1px solid var(--line)}',
+  '#save{width:100%;font:600 17px -apple-system,sans-serif;padding:14px;border:0;border-radius:12px;',
+  'background:var(--accent);color:#fff}'
+].join('');
+
+// Runs in the page, as source text: keep it to what an older web view understands (no arrows or let).
+function pageScript(CAT, S) {
+  var layout = S.layout, selected = 'top';
+  // The spots' boxes on the 260 × 260 watch (src/c/draw.c kSpots); the top pill grows to its content.
+  var BOX = { top: [130, 35, 0, 26], wide: [36, 69, 188, 26], left: [22, 117, 94, 26],
+    right: [144, 117, 94, 26], card: [42, 162, 176, 50] };
+  var face = document.getElementById('face');
+
+  function comp(id) {
+    for (var i = 0; i < CAT.COMPS.length; i++) if (CAT.COMPS[i].id === id) return CAT.COMPS[i];
+    return null;
+  }
+  function spot(id) {
+    for (var i = 0; i < CAT.SPOTS.length; i++) if (CAT.SPOTS[i].id === id) return CAT.SPOTS[i];
+    return null;
+  }
+  function el(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text !== undefined) e.textContent = text;
+    return e;
+  }
+
+  function drawFace() {
+    var k = face.clientWidth / 260;
+    face.innerHTML = '';
+    for (var h = 2; h <= 24; h += 2) {
+      var a = h / 24 * 2 * Math.PI, n = el('div', 'num', String(h));
+      n.style.left = (130 + Math.sin(a) * 119) * k + 'px';
+      n.style.top = (130 - Math.cos(a) * 119) * k + 'px';
+      n.style.fontSize = 10 * k + 'px';
+      face.appendChild(n);
+    }
+    CAT.SPOTS.forEach(function (s) {
+      var b = BOX[s.id], c = comp(layout[s.id]), d = el('div', 'spot' + (s.card ? ' card' : ''));
+      if (!c) { d.className += ' empty'; d.textContent = '+'; }
+      else if (s.card) { d.appendChild(el('div', '', '16:00 in 5h 20m')); d.appendChild(el('div', '', 'Standup')); }
+      else d.textContent = c.sample;
+      if (s.id === selected) d.className += ' sel';
+      d.style.top = b[1] * k + 'px';
+      d.style.height = b[3] * k + 'px';
+      d.style.fontSize = (s.card ? 13 : 12) * k + 'px';
+      if (s.id === 'top') {
+        d.style.left = '50%';
+        d.style.transform = 'translateX(-50%)';
+        d.style.minWidth = 82 * k + 'px';
+        d.style.maxWidth = 150 * k + 'px';
+        d.style.padding = '0 ' + 10 * k + 'px';
+      } else {
+        d.style.left = b[0] * k + 'px';
+        d.style.width = b[2] * k + 'px';
+      }
+      d.onclick = function () { selected = s.id; render(); };
+      face.appendChild(d);
+    });
+    // Hands at 10:08, as watch photos show them; they let taps through to the spots.
+    [[304, 64, 7, '#ffaa00'], [48, 104, 7, '#ffaa00'], [140, 106, 3, '#00aaff']].forEach(function (hd) {
+      var d = el('div', 'hand');
+      d.style.width = hd[1] * k + 'px';
+      d.style.height = hd[2] * k + 'px';
+      d.style.marginTop = -hd[2] * k / 2 + 'px';
+      d.style.background = hd[3];
+      d.style.transform = 'rotate(' + (hd[0] - 90) + 'deg)';
+      face.appendChild(d);
+    });
+  }
+
+  function drawPicker() {
+    var s = spot(selected), list = document.getElementById('picker');
+    document.getElementById('picking').textContent = s.name + ' shows';
+    list.innerHTML = '';
+    var options = [{ id: '', name: 'Nothing', more: 'Leave this spot empty' }];
+    CAT.COMPS.forEach(function (c) { if (s.card ? c.card : true) options.push(c); });
+    options.forEach(function (c) {
+      var row = el('button', 'row'), text = el('div', 'text');
+      row.appendChild(el('div', 'check', layout[selected] === c.id ? '✓' : ''));
+      text.appendChild(el('div', '', c.name));
+      text.appendChild(el('div', 'sub', c.id ? 'Flick: ' + c.more : c.more));
+      row.appendChild(text);
+      if (c.sample && !s.card) row.appendChild(el('span', 'chip', c.sample));
+      row.onclick = function () { layout[selected] = c.id; render(); };
+      list.appendChild(row);
+    });
+  }
+
+  function render() { drawFace(); drawPicker(); }
+
+  ['fahrenheit', 'seconds', 'flick', 'icons', 'demo'].forEach(function (k) {
+    document.getElementById(k).checked = !!S[k];
+  });
+  document.getElementById('airport').value = S.airport || '';
+  document.getElementById('save').onclick = function () {
+    var v = { airport: document.getElementById('airport').value, layout: layout };
+    ['fahrenheit', 'seconds', 'flick', 'icons', 'demo'].forEach(function (k) {
+      v[k] = document.getElementById(k).checked;
+    });
+    location.href = 'pebblejs://close#' + encodeURIComponent(JSON.stringify(v));
+  };
+  window.onresize = drawFace;
+  render();
+}
+
+// JSON safe inside a <script>: no "</script>" can end it early.
+function json(v) { return JSON.stringify(v).replace(/</g, '\\u003c'); }
+
+function toggle(id, label, sub) {
+  return '<label class="row"><div class="text"><div>' + label + '</div>' +
+    (sub ? '<div class="sub">' + sub + '</div>' : '') + '</div><input type="checkbox" id="' + id + '"></label>';
+}
+
+function html(settings, catalog) {
+  var cat = { SPOTS: catalog.SPOTS, COMPS: catalog.COMPS };
+  return '<!DOCTYPE html><html><head><meta charset="utf-8">' +
+    '<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">' +
+    '<meta name="color-scheme" content="light dark"><title>Pilot Briefing GMT</title><style>' + STYLE +
+    '</style></head><body><h1>Pilot Briefing GMT</h1>' +
+    '<div id="face"></div><p class="hint">Tap a spot on the face to choose what it shows.</p>' +
+    '<h2 id="picking"></h2><div class="group" id="picker"></div>' +
+    '<h2>Watch</h2><div class="group">' +
+    toggle('seconds', 'Second hand', 'Off saves battery: the face redraws once a minute') +
+    toggle('flick', 'More Info on a wrist flick', 'Brightens the face and shows more for a minute') +
+    toggle('icons', 'Status icons', 'Alarm, low battery, phone disconnected') + '</div>' +
+    '<h2>Weather</h2><div class="group">' +
+    '<label class="row"><div class="text"><div>Airport</div><div class="sub">ICAO code for METAR and TAF; ' +
+    'blank for none</div></div><input type="text" id="airport" maxlength="4" autocapitalize="characters">' +
+    '</label>' + toggle('fahrenheit', 'Fahrenheit', 'Used if the watch doesn’t give its own unit') +
+    '</div><h2>Other</h2><div class="group">' + toggle('demo', 'Sample data', 'For screenshots') + '</div>' +
+    '<div class="bar"><button id="save">Save</button></div>' +
+    '<script>(' + pageScript.toString() + ')(' + json(cat) + ',' + json(settings) + ');' +
+    '</script></body></html>';
+}
+
+function url(settings, catalog) { return 'data:text/html;charset=utf-8,' + encodeURIComponent(html(settings, catalog)); }
+
+module.exports = { url: url, html: html };

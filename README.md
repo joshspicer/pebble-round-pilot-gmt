@@ -1,22 +1,24 @@
 # Pilot Briefing GMT for Pebble Round 2
 
 A Pebble take on the At a Glance face from [hybrid-hr-bridge](https://github.com/joshspicer/hybrid-hr-bridge) (`apps/ataglance`, for the Skagen Gen 6 Hybrid), rebuilt for **Pebble Round 2**: SDK platform `gabbro`,
-a 260 × 260 round screen with 64 colours ([hardware information][hw]). The same rows as on the Hybrid,
-except that the UTC-hour pill is now a GMT hand: the date pill, the airport pill (METAR category, ceiling, wind, and the TAF's next category change),
-rain and temperature pills either side of the hub (always the same size), the next-event card (sunrise or
-sunset when there's no event left today), and status icons.
+a 260 × 260 round screen with 64 colours ([hardware information][hw]). By default it has the Hybrid's rows,
+except that the UTC-hour pill is now a GMT hand: the date pill, the airport pill (METAR category, ceiling,
+wind, and the TAF's next category change), rain and temperature pills either side of the hub, the
+next-event card (sunrise or sunset when there's no event left today), and status icons. Every spot can
+show something else: pick from the face's settings page.
 
-| Main | More Info (wrist flick) | An event 13 minutes away, data gone stale | Everything turned off |
-|---|---|---|---|
-| ![main](screenshots/gabbro_main.png) | ![more](screenshots/gabbro_more_info.png) | ![soon](screenshots/gabbro_event_soon.png) | ![hands](screenshots/gabbro_hands_only.png) |
+| Main | More Info (wrist flick) | An event 13 minutes away, data gone stale | Your own layout | Everything turned off |
+|---|---|---|---|---|
+| ![main](screenshots/gabbro_main.png) | ![more](screenshots/gabbro_more_info.png) | ![soon](screenshots/gabbro_event_soon.png) | ![yours](screenshots/gabbro_your_layout.png) | ![hands](screenshots/gabbro_hands_only.png) |
 
 ## What changed from the Hybrid
 
 The Hybrid's design worked around e-ink, four greys and real hands. Here the screen redraws freely and
 has 64 colours, so:
 
-- **Every complication can be turned off** on the settings page, down to just the hands and the GMT
-  ring. The phone then skips the fetches nothing shows: no airport pill, no METAR or TAF.
+- **Every spot is yours.** The settings page is a picture of the face: tap a spot and pick what it shows,
+  or nothing, down to just the hands and the GMT ring ("Spots and complications" below). The phone then
+  fetches only what some spot shows.
 - **The hands read first.** At rest, the complications step back: grey text, dark outlines, and quieter
   mid-tone shades for the flight categories and the 24-hour ring. The amber hands stay at full brightness
   with black keylines. A flick (More Info) brings everything up to full brightness. The colours are all in
@@ -40,6 +42,32 @@ has 64 colours, so:
   off, the watch doesn't listen for flicks.
 - **The second hand is a setting** (on by default). With it off, the face redraws once a minute.
 
+## Spots and complications
+
+The face has five **spots**: the top pill (sized to its content), the wide pill, the left and right pills
+beside the hub, and the card. A **complication** is a kind of data that goes in a spot. Each has a resting
+view and a More Info view, and fits itself to its spot's width, falling back to shorter wordings.
+
+| Complication | At rest | More Info | Spots |
+|---|---|---|---|
+| Date | "FRI 18" ("FRI 18 · LON" with a second zone) | the next sunrise and sunset | pills |
+| Airport weather | "MVFR · BKN029 > IFR 19Z" in flight-category colours | "KPAE 12m · A2995 · 05/03" | pills |
+| Rain | "RAIN 1h 40m", "RAIN 14:15", "NO RAIN" | "RAIN 80%" | pills |
+| Temperature | "43° CLOUDY" | "H47 L38" | pills |
+| Sunrise and sunset | both, with sun icons (the next one in a side pill) | "SUNSET IN 2h 5m" | pills |
+| Next event | "16:00 Standup" in a pill; the two-line card | the event after | pills, card |
+| Battery | "WATCH 80%" ("CHARGING 80%") | "PHONE 64%" | pills |
+| Steps | "4,210 STEPS" (the watch's health tracking) | "3.4 KM · 210 KCAL" | pills |
+
+How it's built:
+- **Watch:** `src/c/comps.c` turns a complication into a *piece* fitted to the room it's given (plain
+  text, the coloured airport line, or sun icons with times). `src/c/draw.c` knows the spots: where each one
+  is, how much room it has, and its outline. A new complication is an id and a case in `comps.c`.
+- **Phone:** `src/pkjs/catalog.js` lists the spots and complications once. The settings page
+  (`settings_page.js`) draws its picker from it, `index.js` fetches only what the layout `needs`, and the
+  watch gets the layout as `LAYOUT`.
+- Settings from 1.2.0 and earlier (an on/off switch per fixed complication) carry over (`config.js`).
+
 ## Pebble SDK 2026 features used
 
 - **Plugin sources** (Pebble app 2.0, `Pebble.subscribeToSource`, `src/pkjs/sources.js`):
@@ -56,6 +84,8 @@ has 64 colours, so:
 - **Unobstructed area** (`unobstructed_area_service_subscribe`, `layer_get_unobstructed_bounds`, fixed in
   SDK 4.44): when the system draws over the bottom of the screen, such as the timeline peek, the card and
   icons give way instead of being half covered.
+- **HealthService** (`health_service_sum_today`, `PBL_HEALTH` on gabbro): the Steps complication, with
+  distance in the units the watch's health settings use (`health_service_get_measurement_system_for_display`).
 - **Platform defines**: the layout checks `PBL_DISPLAY_WIDTH`/`PBL_DISPLAY_HEIGHT` (260 × 260 on gabbro)
   when it compiles.
 
@@ -64,7 +94,8 @@ Not used, and why:
   such as text measuring, the alarm peek and the unobstructed area, are what the face needs, and the
   release notes say many aren't in Alloy yet.
 - **RGB backlight tint**: gabbro doesn't have it (`PBL_RGB_BACKLIGHT` is defined only for emery).
-- **Touch**: watchfaces get no touch events.
+- **Touch**: gabbro's SDK has a TouchService that watchfaces can subscribe to, so a tap could open More
+  Info. It's left out until it can be tried on the watch: the emulator can't send touches.
 - **A bundled `configPage`**: the guide documents it only for plugins. The settings page uses the
   documented `showConfiguration` flow.
 
@@ -129,9 +160,9 @@ and stale reports ("KPAE -") change on time with the phone away. Each value is a
 | `SUN` | sunrises and sunsets in the same format, for the card when there's no event left today |
 | `TZ2` | second zone for the GMT hand: `LABEL\toffset\tuntil\tnext` (seconds east of UTC; switches at `until`). Empty: UTC |
 | `ICONS` | `alarm,focus,phone_low,watch_low`; the phone sends phone_low (`phone/phone_state`). The watch adds alarm (`alarm_service_peek_next`), watch_low (≤ 20 %, not charging) and no_phone (app disconnected) itself |
-| `SECONDS` | 1 or 0: the second hand (settings page) |
-| `FLICK` | 1 or 0: More Info on a wrist flick (settings page) |
-| `SHOW` | which complications show, as bits: 1 date, 2 airport, 4 rain, 8 temperature, 16 next event, 32 status icons (settings page). The hands and GMT ring always show |
+| `PHONE` | the phone's battery, "64" (`phone/phone_state`), for the Battery complication's More Info |
+| `LAYOUT` | each spot's complication, top to bottom: "date,airport,rain,temp,event" (`catalog.js`; "" leaves a spot empty) |
+| `OPTIONS` | the settings page's switches as bits: 1 second hand, 2 More Info on a flick, 4 status icons |
 | `REFRESH` | watch → phone: send everything again (every 30 minutes, on a flick, on reconnect) |
 
 The phone side is PebbleKit JS (`src/pkjs`). It needs no API keys: Open-Meteo for temperature, sky, the

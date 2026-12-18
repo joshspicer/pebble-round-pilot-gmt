@@ -15,6 +15,8 @@ void text_in(GContext *ctx, const char *s, GFont f, GRect r);
 
 // The airport line shortened by measured width, in FacePills.airportLine's order.
 void text_fit_wx(char *text, int room);
+// Cuts s to fit `room` in f, at a word boundary if it can, ending in "…".
+void text_ellipsize(char *s, GFont f, int room);
 // Drops trailing " · part"s until the line fits (More Info's airport line: the dew point goes first).
 void text_fit_tail(char *text, int room);
 // The airport line centred in r with each word in its own colour: flight categories in theirs, the
