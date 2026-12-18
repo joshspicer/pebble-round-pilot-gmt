@@ -127,6 +127,7 @@ void draw_face(GContext *ctx, GRect bounds, const FaceState *st) {
   int offset;
   data_zone(st->now, zone, sizeof(zone), &offset);
   int zone_seconds = (int)(((st->now + offset) % 86400 + 86400) % 86400);
-  hands_draw(ctx, bounds, &local, zone_seconds, st->options & OPT_SECONDS,
-             (RingStyle)(st->options >> OPT_RING_SHIFT & OPT_RING_MASK), pal->ring, pal->local);
+  hands_ring(ctx, bounds, zone_seconds, (RingStyle)(st->options >> OPT_RING_SHIFT & OPT_RING_MASK), pal->ring,
+             pal->local);
+  if (!st->hands_hidden) hands_draw(ctx, bounds, &local, zone_seconds, st->options & OPT_SECONDS);
 }

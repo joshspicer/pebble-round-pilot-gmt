@@ -94,11 +94,13 @@ static void ring(GContext *ctx, GPoint c, RingStyle style, int gmt_hour, GColor 
   }
 }
 
-void hands_draw(GContext *ctx, GRect bounds, const struct tm *local, int zone_seconds, bool seconds,
-                RingStyle style, GColor ring_color, GColor local_color) {
-  GPoint c = grect_center_point(&bounds);
+void hands_ring(GContext *ctx, GRect bounds, int zone_seconds, RingStyle style, GColor ring_color, GColor local_color) {
   int hour = zone_seconds / 3600 % 24;
-  ring(ctx, c, style, hour ? hour : 24, ring_color, local_color);
+  ring(ctx, grect_center_point(&bounds), style, hour ? hour : 24, ring_color, local_color);
+}
+
+void hands_draw(GContext *ctx, GRect bounds, const struct tm *local, int zone_seconds, bool seconds) {
+  GPoint c = grect_center_point(&bounds);
 
   // GMT: under the hour and minute hands, thin, with a round tip (it's the one that reads the ring).
   int32_t gmt = TRIG_MAX_ANGLE * (zone_seconds / 60) / 1440;

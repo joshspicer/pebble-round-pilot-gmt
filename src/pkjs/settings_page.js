@@ -58,7 +58,7 @@ var STYLE = [
 
 // Runs in the page, as source text: keep it to what an older web view understands (no arrows or let).
 function pageScript(CAT, S) {
-  var layout = S.layout, selected = 'top', mode = 'rest', ring = S.ring || 'gmt';
+  var layout = S.layout, selected = 'top', mode = 'rest', ring = S.ring || 'gmt', hide = S.hide || 'flicks';
   var face = document.getElementById('face');
   var GMT_ANGLE = 140; // the preview's GMT hand, in degrees: 09:20 on the 24-hour ring
 
@@ -243,17 +243,17 @@ function pageScript(CAT, S) {
     });
   }
 
-  // The ring's styles as a list to pick from, like the spots' (catalog.js RINGS).
-  function drawRings() {
-    var list = document.getElementById('rings');
+  // A list of choices to pick one of, like the spots' (catalog.js RINGS, HIDES).
+  function drawChoices(id, choices, chosen, pick) {
+    var list = document.getElementById(id);
     list.innerHTML = '';
-    CAT.RINGS.forEach(function (r) {
+    choices.forEach(function (r) {
       var row = el('button', 'row'), text = el('div', 'text');
-      row.appendChild(el('div', 'check', ring === r.id ? '\u2713' : ''));
+      row.appendChild(el('div', 'check', chosen === r.id ? '\u2713' : ''));
       text.appendChild(el('div', '', r.name));
       text.appendChild(el('div', 'sub', r.sub));
       row.appendChild(text);
-      row.onclick = function () { ring = r.id; render(); };
+      row.onclick = function () { pick(r.id); render(); };
       list.appendChild(row);
     });
   }
@@ -267,7 +267,8 @@ function pageScript(CAT, S) {
     drawMode();
     drawFace();
     drawPicker();
-    drawRings();
+    drawChoices('rings', CAT.RINGS, ring, function (id) { ring = id; });
+    drawChoices('hides', CAT.HIDES, hide, function (id) { hide = id; });
     document.getElementById('restore').style.display = isDefault() ? 'none' : '';
   }
 
@@ -287,7 +288,7 @@ function pageScript(CAT, S) {
   });
   document.getElementById('airport').value = S.airport || '';
   document.getElementById('save').onclick = function () {
-    var v = { airport: document.getElementById('airport').value, layout: layout, ring: ring };
+    var v = { airport: document.getElementById('airport').value, layout: layout, ring: ring, hide: hide };
     ['fahrenheit', 'seconds', 'tap', 'icons', 'demo'].forEach(function (k) {
       v[k] = document.getElementById(k).checked;
     });
@@ -306,7 +307,7 @@ function toggle(id, label, sub) {
 }
 
 function html(settings, catalog) {
-  var cat = { SPOTS: catalog.SPOTS, COMPS: catalog.COMPS, TEXT: catalog.TEXT, RINGS: catalog.RINGS,
+  var cat = { SPOTS: catalog.SPOTS, COMPS: catalog.COMPS, TEXT: catalog.TEXT, RINGS: catalog.RINGS, HIDES: catalog.HIDES,
     DEFAULT_LAYOUT: catalog.DEFAULT_LAYOUT };
   return '<!DOCTYPE html><html><head><meta charset="utf-8">' +
     '<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">' +
@@ -317,6 +318,7 @@ function html(settings, catalog) {
     '<h2 id="picking"></h2><div class="group" id="picker"></div>' +
     '<button id="restore" class="link">Restore the default layout</button>' +
     '<h2>Ring</h2><div class="group" id="rings"></div>' +
+    '<h2>Hide the hands</h2><div class="group" id="hides"></div>' +
     '<h2>Watch</h2><div class="group">' +
     toggle('seconds', 'Second hand', 'Off saves battery: the face redraws once a minute') +
     toggle('tap', 'More Info on a tap', 'Tap the lit screen: it brightens and shows more for a minute') +

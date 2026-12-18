@@ -10,7 +10,9 @@
 //
 // Watchfaces get no button events on PebbleOS (pebble.h: "Watchfaces cannot use the buttons"), so the
 // Hybrid's More Info button is a tap on the screen here (TouchService, touch_service_subscribe): More Info
-// for a minute, and the phone is asked for fresh data. A wrist flick is left to the OS for the backlight.
+// for a minute, and the phone is asked for fresh data. A wrist flick is left to the OS for the backlight;
+// a second one soon after (AccelerometerService, accel_tap_service_subscribe), or a press and hold, hides
+// the hands for a few seconds, whichever the settings pick.
 
 #define MORE_SECONDS 60
 #define ASK_EVERY (30 * 60)   // ask the phone for new data this often (the iPhone app's default poll)
@@ -18,13 +20,16 @@
 #define TAP_MS 400            // a touch held longer isn't a tap
 #define TAP_SLOP 24           // pixels a tap may wander
 #define DOUBLE_TAP_MS 500     // a second tap this soon after the first
+#define FLICK_PAIR_MS 1500    // a second wrist flick this soon after the first (which lit the screen)
+#define HOLD_MS 600           // a touch held this long, in place, hides the hands
+#define HIDE_MS 5000          // how long the hands stay hidden
 #define WATCH_LOW_PERCENT 20
 #define ALARM_AHEAD (24 * 3600)  // the alarm icon shows when the next alarm is within a day
 
 static Window *s_window;
 static Layer *s_canvas;
 static time_t s_more_until, s_last_ask;
-static AppTimer *s_more_timer;
+static AppTimer *s_more_timer, *s_hide_timer, *s_hold_timer, *s_flick_timer;
 static int s_options = OPT_DEFAULT;  // the settings page's switches (OPTIONS, kept in persist)
 static Comp s_layout[SPOT_COUNT];    // what each spot shows (LAYOUT, which data.c keeps)
 static TimeUnits s_unit;
@@ -62,6 +67,7 @@ static void canvas_update(Layer *layer, GContext *ctx) {
     .options = s_options,
     .alarm = alarm,
     .obstructed = open.size.h < bounds.size.h,
+    .hands_hidden = s_hide_timer != NULL,
   };
   memcpy(st.layout, s_layout, sizeof(s_layout));
   draw_face(ctx, bounds, &st);
@@ -106,6 +112,21 @@ static void toggle_more(void) {
   redraw();
 }
 
+static HideGesture hide_gesture(void) { return (HideGesture)(s_options >> OPT_HIDE_SHIFT & OPT_HIDE_MASK); }
+
+static void hide_done(void *ctx) { s_hide_timer = NULL; redraw(); }
+
+// The hands step aside for HIDE_MS, so whatever they cover can be read; the gesture again brings them back.
+static void toggle_hands(void) {
+  if (s_hide_timer) {
+    app_timer_cancel(s_hide_timer);
+    s_hide_timer = NULL;
+  } else {
+    s_hide_timer = app_timer_register(HIDE_MS, hide_done, NULL);
+  }
+  redraw();
+}
+
 static uint64_t now_ms(void) {
   time_t s;
   uint16_t ms;
@@ -118,6 +139,19 @@ static uint64_t now_ms(void) {
 // screen never changes what it shows. Two taps in quick succession count once, idle face or not.
 static struct { bool down, idle, acted; GPoint at; uint64_t ms, last_tap; } s_touch;
 
+static void cancel_hold(void) {
+  if (s_hold_timer) app_timer_cancel(s_hold_timer);
+  s_hold_timer = NULL;
+}
+
+// A touch still down where it landed after HOLD_MS: the hands hide, and its lift isn't a tap.
+static void hold_done(void *ctx) {
+  s_hold_timer = NULL;
+  if (!s_touch.down) return;
+  s_touch.down = false;
+  toggle_hands();
+}
+
 static void touch(const TouchEvent *e, void *ctx) {
   GPoint p = GPoint(e->x, e->y);
   uint64_t now = now_ms();
@@ -126,11 +160,15 @@ static void touch(const TouchEvent *e, void *ctx) {
     s_touch.idle = e->non_navigational;
     s_touch.at = p;
     s_touch.ms = now;
+    cancel_hold();
+    if (hide_gesture() == HIDE_HOLD) s_hold_timer = app_timer_register(HOLD_MS, hold_done, NULL);
   } else if (s_touch.down && abs(p.x - s_touch.at.x) + abs(p.y - s_touch.at.y) > TAP_SLOP) {
     s_touch.down = false; // a drag, not a tap
+    cancel_hold();
   } else if (e->type == TouchEvent_Liftoff && s_touch.down) {
     s_touch.down = false;
-    if (now - s_touch.ms > TAP_MS) return; // a press, not a tap
+    cancel_hold();
+    if (!(s_options & OPT_TAP) || now - s_touch.ms > TAP_MS) return; // a press, not a tap
     if (s_touch.last_tap && now - s_touch.last_tap <= DOUBLE_TAP_MS) {
       s_touch.last_tap = 0; // the second of two: acts if the first didn't
       if (!s_touch.acted) toggle_more();
@@ -142,11 +180,29 @@ static void touch(const TouchEvent *e, void *ctx) {
   }
 }
 
-// With More Info turned off the watch doesn't listen for touches at all: the sensor then stays off.
-static void listen_for_taps(void) {
+// The OS reports each wrist flick (it lights the screen on its own): the second of two hides the hands. A
+// timer marks the window for the second, as the emulator's time_ms can step back between two events.
+static void flick_done(void *ctx) { s_flick_timer = NULL; }
+
+static void flick(AccelAxisType axis, int32_t direction) {
+  if (s_flick_timer) {
+    app_timer_cancel(s_flick_timer);
+    s_flick_timer = NULL;
+    toggle_hands();
+  } else {
+    s_flick_timer = app_timer_register(FLICK_PAIR_MS, flick_done, NULL);
+  }
+}
+
+// The watch listens only for the gestures the settings use: with neither a tap nor a hold the touch
+// sensor stays off, and without two flicks so does the accelerometer's tap service.
+static void listen(void) {
   touch_service_unsubscribe();
+  accel_tap_service_unsubscribe();
+  cancel_hold();
   s_more_until = 0;
-  if (s_options & OPT_TAP) touch_service_subscribe(touch, NULL);
+  if (s_options & OPT_TAP || hide_gesture() == HIDE_HOLD) touch_service_subscribe(touch, NULL);
+  if (hide_gesture() == HIDE_FLICKS) accel_tap_service_subscribe(flick);
 }
 
 static void inbox(DictionaryIterator *iter, void *ctx) {
@@ -155,7 +211,7 @@ static void inbox(DictionaryIterator *iter, void *ctx) {
     s_options = opt->value->int32;
     persist_write_int(PERSIST_OPTIONS, s_options);
     subscribe();
-    listen_for_taps();
+    listen();
   }
   if (data_receive(iter) || opt) {
     read_layout();
@@ -196,7 +252,7 @@ static void init(void) {
   if (persist_exists(PERSIST_OPTIONS)) s_options = persist_read_int(PERSIST_OPTIONS);
   read_layout();
   subscribe();
-  listen_for_taps();
+  listen();
   connection_service_subscribe((ConnectionHandlers){ .pebble_app_connection_handler = connection });
   battery_state_service_subscribe(battery);
   unobstructed_area_service_subscribe((UnobstructedAreaHandlers){ .did_change = unobstructed_done }, NULL);
@@ -207,6 +263,7 @@ static void init(void) {
 static void deinit(void) {
   tick_timer_service_unsubscribe();
   touch_service_unsubscribe();
+  accel_tap_service_unsubscribe();
   connection_service_unsubscribe();
   battery_state_service_unsubscribe();
   unobstructed_area_service_unsubscribe();

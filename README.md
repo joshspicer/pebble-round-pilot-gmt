@@ -46,6 +46,11 @@ has 64 colours, so:
   12-hour dial: the 24-hour GMT ring; GMT with only the current hour's numeral (the one you read); or a local
   12-hour dial, as ticks or numerals at every other dot, with the GMT hour's numeral still showing (it takes
   the place of a local mark it lands on). The dots for every hour stay in all of them.
+- **The hands can step aside** for 5 seconds, so a time that puts them over a pill never hides it: two wrist
+  flicks (the first lights the screen as usual, so a single flick can't be it; the second within 1.5 s hides
+  them), a press and hold on the screen, or off (settings page, Hide the hands). The ring stays, and the
+  gesture again brings them back early. The watch only listens for what the settings use: no accelerometer
+  taps unless it's two flicks, and no touch sensor without a tap or a hold.
 - **The second hand is a setting** (on by default). With it off, the face redraws once a minute.
 
 ## Spots and complications
@@ -96,6 +101,7 @@ How it's built:
   SDK 4.44): when the system draws over the bottom of the screen, such as the timeline peek, the card and
   icons give way instead of being half covered.
 - **TouchService** (`touch_service_subscribe`, gabbro): a tap opens More Info.
+- **AccelerometerService** (`accel_tap_service_subscribe`): the second of two wrist flicks hides the hands.
 - **HealthService** (`health_service_sum_today`, `PBL_HEALTH` on gabbro): the Steps complication, with
   distance in the units the watch's health settings use (`health_service_get_measurement_system_for_display`).
 - **Platform defines**: the layout checks `PBL_DISPLAY_WIDTH`/`PBL_DISPLAY_HEIGHT` (260 × 260 on gabbro)
@@ -172,7 +178,7 @@ and stale reports ("KPAE -") change on time with the phone away. Each value is a
 | `ICONS` | `alarm,focus,phone_low,watch_low`; the phone sends phone_low (`phone/phone_state`). The watch adds alarm (`alarm_service_peek_next`), watch_low (≤ 20 %, not charging) and no_phone (app disconnected) itself |
 | `PHONE` | the phone's battery, "64" (`phone/phone_state`), for the Battery complication's More Info |
 | `LAYOUT` | each spot's complication, top to bottom: "date,airport,rain,temp,event" (`catalog.js`; "" leaves a spot empty) |
-| `OPTIONS` | the settings page's switches as bits: 1 second hand, 2 More Info on a tap, 4 status icons, 8 and 16 the ring's style (0 24-hour GMT, 1 current GMT hour only, 2 12-hour ticks, 3 12-hour numerals) |
+| `OPTIONS` | the settings page's switches as bits: 1 second hand, 2 More Info on a tap, 4 status icons, 8 and 16 the ring's style (0 24-hour GMT, 1 current GMT hour only, 2 12-hour ticks, 3 12-hour numerals), 32 and 64 what hides the hands (0 two wrist flicks, 1 press and hold, 2 off) |
 | `WIND`, `WIND2` | "WIND 18012G20\|18012G20", then "WIND -" once the report is out of date; "A2995 · ^<observed>\|A2995". After a `\|` come shorter wordings, longest first: the watch shows the first that fits (`comps.c` slot_piece) |
 | `REFRESH` | watch → phone: send everything again (every 30 minutes, on a tap, on reconnect) |
 

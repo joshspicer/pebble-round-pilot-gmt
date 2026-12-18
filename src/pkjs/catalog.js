@@ -55,6 +55,13 @@ var RINGS = [
   { id: 'local_numerals', name: '12-hour numerals', sub: 'Local hours as numerals, and the GMT hour' }
 ];
 
+// What hides the hands for a few seconds, in the watch's HideGesture order (src/c/draw.h).
+var HIDES = [
+  { id: 'flicks', name: 'Two wrist flicks', sub: 'Flick again right after the one that lights the screen: they step aside for 5 seconds' },
+  { id: 'hold', name: 'Press and hold', sub: 'Keep a finger on the screen for a moment: the same 5 seconds' },
+  { id: 'off', name: 'Off', sub: 'The hands always show' }
+];
+
 var DEFAULT_LAYOUT = { top: 'date', wide: '', left: '', right: '', card: 'event' };
 
 function comp(id) {
@@ -95,5 +102,5 @@ function needs(layout) {
   return out;
 }
 
-module.exports = { SPOTS: SPOTS, COMPS: COMPS, TEXT: TEXT, RINGS: RINGS, DEFAULT_LAYOUT: DEFAULT_LAYOUT, comp: comp, fits: fits,
+module.exports = { SPOTS: SPOTS, COMPS: COMPS, TEXT: TEXT, RINGS: RINGS, HIDES: HIDES, DEFAULT_LAYOUT: DEFAULT_LAYOUT, comp: comp, fits: fits,
   normalized: normalized, layoutText: layoutText, needs: needs };

@@ -131,6 +131,15 @@ test('settings from before spots carry over', function () {
   var h = require('fs').readFileSync(__dirname + '/../src/c/hands.h', 'utf8');
   var order = h.match(/enum \{([^}]*)\} RingStyle/)[1].match(/RING_[A-Z_]+/g).map(function (r) { return r.slice(5).toLowerCase(); });
   assert.deepStrictEqual(order, catalog.RINGS.map(function (r) { return r.id; }));
+  // The hiding gesture: two flicks unless set, bits 32 and 64, in the watch's HideGesture order (draw.h).
+  assert.strictEqual(config.load().hide, 'flicks');
+  config.save(encodeURIComponent(JSON.stringify({ hide: 'off' })));
+  assert.strictEqual(config.options(config.load()) >> 5 & 3, 2);
+  config.save(encodeURIComponent(JSON.stringify({ hide: 'wink' })));
+  assert.strictEqual(config.load().hide, 'flicks');
+  var d = require('fs').readFileSync(__dirname + '/../src/c/draw.h', 'utf8');
+  order = d.match(/enum \{([^}]*)\} HideGesture/)[1].match(/HIDE_[A-Z]+/g).map(function (r) { return r.slice(5).toLowerCase(); });
+  assert.deepStrictEqual(order, catalog.HIDES.map(function (r) { return r.id; }));
   assert.ok(!('airport_on' in s) && !('card' in s));
   localStorage.s = {};
 });
