@@ -35,7 +35,7 @@ static const GRect kSpots[SPOT_COUNT] = {
 // rises to mirror it about the hub (both centres 48 px from it).
 typedef struct { Spot spot; Spot empty[2]; GRect box; } Settle;
 static const Settle kSettle[] = {
-  { SPOT_TOP, { SPOT_WIDE, SPOT_WIDE }, {{36, 69}, {188, PILL_H}} },
+  { SPOT_TOP, { SPOT_WIDE, SPOT_WIDE }, {{45, 52}, {170, PILL_H}} }, // halfway down to the wide row
   { SPOT_CARD, { SPOT_LEFT, SPOT_RIGHT }, {{42, 153}, {176, 50}} },
 };
 #define ICON_Y 222

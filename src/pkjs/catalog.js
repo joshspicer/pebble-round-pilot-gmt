@@ -7,7 +7,7 @@
 // side (draw.c room).
 var SPOTS = [
   { id: 'top', name: 'Top pill', box: [55, 35, 150, 26], grows: 82, pad: 11,
-    settles: { when: ['wide'], box: [36, 69, 188, 26] } },
+    settles: { when: ['wide'], box: [45, 52, 170, 26] } },
   { id: 'wide', name: 'Wide pill', box: [36, 69, 188, 26], pad: 7 },
   { id: 'left', name: 'Left pill', box: [22, 117, 94, 26], pad: 5 },
   { id: 'right', name: 'Right pill', box: [144, 117, 94, 26], pad: 5 },
@@ -55,11 +55,19 @@ var RINGS = [
   { id: 'local_numerals', name: '12-hour numerals', sub: 'Local hours as numerals, and the GMT hour' }
 ];
 
-// What hides the hands for a few seconds, in the watch's HideGesture order (src/c/draw.h).
-var HIDES = [
-  { id: 'flicks', name: 'Two wrist flicks', sub: 'Flick again right after the one that lights the screen: they step aside for 5 seconds' },
-  { id: 'hold', name: 'Press and hold', sub: 'Keep a finger on the screen for a moment: the same 5 seconds' },
-  { id: 'off', name: 'Off', sub: 'The hands always show' }
+// The gestures, in the watch's Gesture order (src/c/draw.h), and the actions that each take one of them.
+var GESTURES = [
+  { id: 'swipe', name: 'Swipe', sub: 'Across the lit screen, any way' },
+  { id: 'double_tap', name: 'Double tap', sub: 'Two quick taps' },
+  { id: 'flicks', name: 'Two wrist flicks', sub: 'The first lights the screen as usual; flick again right after' },
+  { id: 'hold', name: 'Press and hold', sub: 'A finger on the lit screen for a moment' },
+  { id: 'off', name: 'Off' }
+];
+var ACTIONS = [
+  { id: 'more', name: 'More Info', does: 'brings up More Info', off: 'The face stays as it is at rest',
+    title: 'More Info, for a minute' },
+  { id: 'hide', name: 'Hide the hands', does: 'hides the hands', off: 'The hands always show',
+    title: 'Hide the hands, for 5 seconds' }
 ];
 
 var DEFAULT_LAYOUT = { top: 'date', wide: '', left: '', right: '', card: 'event' };
@@ -102,5 +110,6 @@ function needs(layout) {
   return out;
 }
 
-module.exports = { SPOTS: SPOTS, COMPS: COMPS, TEXT: TEXT, RINGS: RINGS, HIDES: HIDES, DEFAULT_LAYOUT: DEFAULT_LAYOUT, comp: comp, fits: fits,
+module.exports = { SPOTS: SPOTS, COMPS: COMPS, TEXT: TEXT, RINGS: RINGS, GESTURES: GESTURES, ACTIONS: ACTIONS,
+  DEFAULT_LAYOUT: DEFAULT_LAYOUT, comp: comp, fits: fits,
   normalized: normalized, layoutText: layoutText, needs: needs };

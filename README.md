@@ -7,9 +7,9 @@ page fills the other spots from the Hybrid's rows (the airport pill with METAR c
 the TAF's next category change; rain and temperature either side of the hub) and more, and turns on the
 status icons. The Hybrid's UTC-hour pill is a GMT hand here.
 
-| Aviation | More Info (a tap) | An event 13 minutes away, the report gone stale | Your own layout, 12-hour ring | Simple: a new install, 12-hour ticks |
+| Aviation | Just the hands and the GMT ring | More Info | An event 13 minutes away, the report gone stale | Your own layout, 12-hour ring |
 |---|---|---|---|---|
-| ![aviation](screenshots/gabbro_1_aviation.png) | ![more](screenshots/gabbro_2_more_info.png) | ![soon](screenshots/gabbro_3_event_soon.png) | ![yours](screenshots/gabbro_4_your_layout.png) | ![simple](screenshots/gabbro_5_simple.png) |
+| ![aviation](screenshots/gabbro_1_aviation.png) | ![hands](screenshots/gabbro_2_hands_only.png) | ![more](screenshots/gabbro_3_more_info.png) | ![soon](screenshots/gabbro_4_event_soon.png) | ![yours](screenshots/gabbro_5_your_layout.png) |
 
 ## What changed from the Hybrid
 
@@ -21,7 +21,7 @@ has 64 colours, so:
   fetches only what some spot shows.
 - **The hands read first.** At rest, the complications step back: grey text, dark outlines, and quieter
   mid-tone shades for the flight categories and the 24-hour ring. The amber hands stay at full brightness
-  with black keylines. A tap (More Info) brings everything up to full brightness. The colours are all in
+  with black keylines. More Info brings everything up to full brightness. The colours are all in
   `src/c/palette.c`.
 - **Colour only where it means something.** Outlines and text are plain. In the airport pill, the flight
   category words are in aviation's colours (VFR green, MVFR blue, IFR red, LIFR magenta), so
@@ -34,23 +34,24 @@ has 64 colours, so:
   24-hour chapter ring at the edge (even hours as numerals with 24 at the top, as on a GMT bezel, and dots
   for the odd hours) and shows UTC, or the second zone if the phone sends one (`TZ2`); the date pill then names it
   ("THU 17 · LON").
-- **More Info is a tap on the screen,** because PebbleOS doesn't give watchfaces the buttons. The wrist flick
-  is left alone: it lights the screen, and the touch that wakes the face doesn't count either (TouchService
-  marks it `non_navigational`), so lighting the screen never changes what it shows. A quick double tap works either way. A tap changes
-  every pill, so it's clear you're in it. The date pill shows the next sunrise and sunset. The airport pill shows the report's age, altimeter and temperature/dew point
-  ("KPAE 12m · A2995 · 05/03"), grey once the report is over 55 minutes old. The rain pill shows the chance
-  of rain, the temperature pill the high and low, and the card the event after next. A tap also asks
-  the phone for fresh data; More Info lasts a minute, or until a second tap. It's a setting: with it off,
-  the watch doesn't subscribe to touches, so the touch sensor stays off.
+- **More Info is a gesture,** because PebbleOS doesn't give watchfaces the buttons: a swipe across the lit
+  screen unless the settings pick another. It changes every pill, so it's clear you're in it. The date pill
+  shows the next sunrise and sunset. The airport pill shows the report's age, altimeter and temperature/dew
+  point ("KPAE 12m · A2995 · 05/03"), grey once the report is over 55 minutes old. The rain pill shows the
+  chance of rain, the temperature pill the high and low, and the card the event after next. It also asks
+  the phone for fresh data, and lasts a minute or until the gesture again.
 - **The ring has four styles** (settings page, Ring). Blue is always GMT, amber the hour and minute hands'
   12-hour dial: the 24-hour GMT ring; GMT with only the current hour's numeral (the one you read); or a local
   12-hour dial, as ticks or numerals at every other dot, with the GMT hour's numeral still showing (it takes
   the place of a local mark it lands on). The dots for every hour stay in all of them.
-- **The hands can step aside** for 5 seconds, so a time that puts them over a pill never hides it: two wrist
-  flicks (the first lights the screen as usual, so a single flick can't be it; the second within 1.5 s hides
-  them), a press and hold on the screen, or off (settings page, Hide the hands). The ring stays, and the
-  gesture again brings them back early. The watch only listens for what the settings use: no accelerometer
-  taps unless it's two flicks, and no touch sensor without a tap or a hold.
+- **The hands can step aside** for 5 seconds, so a time that puts them over a pill never hides it: a double
+  tap unless the settings pick another. The ring stays, and the gesture again brings them back early.
+- **Gestures, one per action** (settings page): a swipe, a double tap, two wrist flicks, a press and hold,
+  or off, for More Info and for hiding the hands. A single tap does nothing, and neither does a single wrist
+  flick, which the OS keeps for lighting the screen: of two flicks, the second (within 1.5 s) counts. A
+  swipe or hold that lands on the idle face only wakes it (TouchService marks it `non_navigational`). The
+  watch listens only for what the settings use: no touch sensor without a swipe, double tap or hold, and
+  no accelerometer taps without two flicks.
 - **The second hand is a setting** (on by default). With it off, the face redraws once a minute.
 
 ## Spots and complications
@@ -79,7 +80,7 @@ How it's built:
   text, the coloured airport line, or sun icons with times). `src/c/draw.c` knows the spots: where each one
   is, how much room it has, and its outline. A new complication is an id and a case in `comps.c`.
 - **Phone:** `src/pkjs/catalog.js` lists the spots and complications once, with each one's wordings
-  (longest first, at rest and on a tap) for the settings page's preview, which fits them as the watch does. The settings page
+  (longest first, at rest and in More Info) for the settings page's preview, which fits them as the watch does. The settings page
   (`settings_page.js`) draws its picker from it, `index.js` fetches only what the layout `needs`, and the
   watch gets the layout as `LAYOUT`.
 - Settings from 1.2.0 and earlier (an on/off switch per fixed complication) carry over (`config.js`).
@@ -100,8 +101,8 @@ How it's built:
 - **Unobstructed area** (`unobstructed_area_service_subscribe`, `layer_get_unobstructed_bounds`, fixed in
   SDK 4.44): when the system draws over the bottom of the screen, such as the timeline peek, the card and
   icons give way instead of being half covered.
-- **TouchService** (`touch_service_subscribe`, gabbro): a tap opens More Info.
-- **AccelerometerService** (`accel_tap_service_subscribe`): the second of two wrist flicks hides the hands.
+- **TouchService** (`touch_service_subscribe`, gabbro) and **AccelerometerService**
+  (`accel_tap_service_subscribe`): the gestures for More Info and hiding the hands.
 - **HealthService** (`health_service_sum_today`, `PBL_HEALTH` on gabbro): the Steps complication, with
   distance in the units the watch's health settings use (`health_service_get_measurement_system_for_display`).
 - **Platform defines**: the layout checks `PBL_DISPLAY_WIDTH`/`PBL_DISPLAY_HEIGHT` (260 × 260 on gabbro)
@@ -178,9 +179,9 @@ and stale reports ("KPAE -") change on time with the phone away. Each value is a
 | `ICONS` | `alarm,focus,phone_low,watch_low`; the phone sends phone_low (`phone/phone_state`). The watch adds alarm (`alarm_service_peek_next`), watch_low (≤ 20 %, not charging) and no_phone (app disconnected) itself |
 | `PHONE` | the phone's battery, "64" (`phone/phone_state`), for the Battery complication's More Info |
 | `LAYOUT` | each spot's complication, top to bottom: "date,airport,rain,temp,event" (`catalog.js`; "" leaves a spot empty) |
-| `OPTIONS` | the settings page's switches as bits: 1 second hand, 2 More Info on a tap, 4 status icons, 8 and 16 the ring's style (0 24-hour GMT, 1 current GMT hour only, 2 12-hour ticks, 3 12-hour numerals), 32 and 64 what hides the hands (0 two wrist flicks, 1 press and hold, 2 off) |
+| `OPTIONS` | the settings page's switches as bits: 1 second hand, 4 status icons, 8 and 16 the ring's style (0 24-hour GMT, 1 current GMT hour only, 2 12-hour ticks, 3 12-hour numerals), 32 to 128 More Info's gesture and 256 to 1024 hiding's (0 swipe, 1 double tap, 2 two wrist flicks, 3 press and hold, 4 off); bit 2 is unused (More Info on a tap, up to 1.11.0) |
 | `WIND`, `WIND2` | "WIND 18012G20\|18012G20", then "WIND -" once the report is out of date; "A2995 · ^<observed>\|A2995". After a `\|` come shorter wordings, longest first: the watch shows the first that fits (`comps.c` slot_piece) |
-| `REFRESH` | watch → phone: send everything again (every 30 minutes, on a tap, on reconnect) |
+| `REFRESH` | watch → phone: send everything again (every 30 minutes, with More Info, on reconnect) |
 
 The phone side is PebbleKit JS (`src/pkjs`). It needs no API keys: Open-Meteo for temperature, sky, the
 15-minute rain forecast, high/low, rain chance and sunrise/sunset, and the aviationweather.gov Data API

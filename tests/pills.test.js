@@ -96,12 +96,12 @@ test('settings page round trip', function () {
   var s = config.load();
   assert.strictEqual(s.airport, 'KSEA');
   assert.strictEqual(s.fahrenheit, false);
-  assert.strictEqual(config.options(s), 0); // nothing ticked: no seconds, no tap, no icons
+  assert.strictEqual(config.options(s) & 7, 0); // nothing ticked: no seconds, no icons
   // Unknown ids and ones that don't fit their spot (rain on the card) leave the spot empty.
   assert.deepStrictEqual(s.layout, { top: 'steps', wide: 'event', left: '', right: '', card: '' });
-  config.save(encodeURIComponent(JSON.stringify({ seconds: true, tap: true, icons: true })));
+  config.save(encodeURIComponent(JSON.stringify({ seconds: true, icons: true, more: 'hold', hide: 'swipe' })));
   s = config.load();
-  assert.strictEqual(config.options(s), 7);
+  assert.strictEqual(config.options(s), 1 | 4 | 3 << 5 | 0 << 8);
   assert.strictEqual(catalog.layoutText(s.layout), 'date,,,,event'); // no layout: the defaults
 });
 
@@ -116,10 +116,13 @@ test('settings from before spots carry over', function () {
   assert.strictEqual(catalog.layoutText(config.load().layout), 'date,airport,rain,temp,event'); // all were on
   localStorage.s = {}; // a new install: the date and the next event, seconds on, icons off
   assert.strictEqual(catalog.layoutText(config.load().layout), 'date,,,,event');
-  assert.strictEqual(config.options(config.load()), 1 | 2);
+  // Seconds; More Info on a swipe, a double tap hides the hands: the watch's OPT_DEFAULT (draw.h).
+  assert.strictEqual(config.options(config.load()), 1 | 0 << 5 | 1 << 8);
   localStorage.s = { 'pilot-briefing-gmt-settings': JSON.stringify({ layout: {}, flick: false }) };
-  assert.strictEqual(config.load().tap, false); // 1.3.0's flick switch is the tap switch now
-  assert.ok(!('flick' in config.load()));
+  assert.strictEqual(config.load().more, 'off'); // 1.3.0's flick switch, then the tap switch, turned it off
+  assert.ok(!('flick' in config.load()) && !('tap' in config.load()));
+  localStorage.s = { 'pilot-briefing-gmt-settings': JSON.stringify({ layout: {}, tap: true }) };
+  assert.strictEqual(config.load().more, 'swipe'); // up to 1.11.0, a tap
   localStorage.s = { 'pilot-briefing-gmt-settings': JSON.stringify({ layout: {}, gmtHour: true }) };
   assert.strictEqual(config.load().ring, 'gmt_hour'); // 1.6.0's switch is a ring style now
   assert.strictEqual(config.options(config.load()) >> 3 & 3, 1);
@@ -131,15 +134,19 @@ test('settings from before spots carry over', function () {
   var h = require('fs').readFileSync(__dirname + '/../src/c/hands.h', 'utf8');
   var order = h.match(/enum \{([^}]*)\} RingStyle/)[1].match(/RING_[A-Z_]+/g).map(function (r) { return r.slice(5).toLowerCase(); });
   assert.deepStrictEqual(order, catalog.RINGS.map(function (r) { return r.id; }));
-  // The hiding gesture: two flicks unless set, bits 32 and 64, in the watch's HideGesture order (draw.h).
-  assert.strictEqual(config.load().hide, 'flicks');
-  config.save(encodeURIComponent(JSON.stringify({ hide: 'off' })));
-  assert.strictEqual(config.options(config.load()) >> 5 & 3, 2);
-  config.save(encodeURIComponent(JSON.stringify({ hide: 'wink' })));
-  assert.strictEqual(config.load().hide, 'flicks');
+  // Gestures: 3 bits each, More Info's at 32, hiding's at 256, in the watch's Gesture order (draw.h); an
+  // unknown one is the default, and one gesture does one thing.
+  config.save(encodeURIComponent(JSON.stringify({ more: 'flicks', hide: 'off' })));
+  assert.strictEqual(config.options(config.load()) >> 5 & 7, 2);
+  assert.strictEqual(config.options(config.load()) >> 8 & 7, 4);
+  config.save(encodeURIComponent(JSON.stringify({ more: 'wink', hide: 'wink' })));
+  assert.strictEqual(config.load().more, 'swipe');
+  assert.strictEqual(config.load().hide, 'double_tap');
+  config.save(encodeURIComponent(JSON.stringify({ more: 'hold', hide: 'hold' })));
+  assert.strictEqual(config.load().hide, 'off');
   var d = require('fs').readFileSync(__dirname + '/../src/c/draw.h', 'utf8');
-  order = d.match(/enum \{([^}]*)\} HideGesture/)[1].match(/HIDE_[A-Z]+/g).map(function (r) { return r.slice(5).toLowerCase(); });
-  assert.deepStrictEqual(order, catalog.HIDES.map(function (r) { return r.id; }));
+  order = d.match(/enum \{([^}]*)\} Gesture/)[1].match(/GESTURE_[A-Z_]+/g).map(function (r) { return r.slice(8).toLowerCase(); });
+  assert.deepStrictEqual(order, catalog.GESTURES.map(function (r) { return r.id; }));
   assert.ok(!('airport_on' in s) && !('card' in s));
   localStorage.s = {};
 });

@@ -8,9 +8,9 @@ The hands come first: bold amber hour and minute hands, a blue GMT hand on a 24-
 - Your next calendar event with a countdown, or sunrise and sunset when the day is clear.
 - Status icons: alarm, low phone or watch battery, phone disconnected.
 
-Tap the screen (or double-tap) for More Info; the wrist flick just lights it, as usual: everything brightens and shows the report's age, altimeter and temperature/dew point, today's high and low, the chance of rain, sunrise and sunset, and the event after next.
+Swipe across the screen for More Info (the wrist flick just lights it, as usual): everything brightens and shows the report's age, altimeter and temperature/dew point, today's high and low, the chance of rain, sunrise and sunset, and the event after next.
 
-A hand in the way? Flick your wrist twice (or press and hold, if you'd rather) and the hands step aside for five seconds, so you can read everything under them.
+A hand in the way? Double-tap and the hands step aside for five seconds, so you can read everything under them. Both gestures are yours to pick: a swipe, a double tap, two wrist flicks or a press and hold.
 
 Make it yours: the settings page is a picture of the face. Tap any spot and choose what it shows: date, airport weather, rain, temperature, sunrise and sunset, your next event, wind and altimeter, battery or steps (from the watch's health tracking), or nothing, down to just the hands and the GMT ring.
 

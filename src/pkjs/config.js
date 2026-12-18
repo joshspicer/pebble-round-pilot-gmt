@@ -5,19 +5,22 @@ var catalog = require('./catalog');
 var page = require('./settings_page');
 
 var KEY = 'pilot-briefing-gmt-settings';
-var DEFAULTS = { airport: 'KPAE', fahrenheit: true, seconds: true, tap: true, icons: false, ring: 'gmt', hide: 'flicks', demo: false };
-var OPT = { seconds: 1, tap: 2, icons: 4 };
-// The watch's OPT_ bits (src/c/draw.h); the ring's style and the hiding gesture go in as their index in the
-// catalog's lists, at OPT_RING_SHIFT and OPT_HIDE_SHIFT.
-var RING_SHIFT = 3, HIDE_SHIFT = 5;
+var DEFAULTS = { airport: 'KPAE', fahrenheit: true, seconds: true, icons: false, ring: 'gmt', more: 'swipe',
+  hide: 'double_tap', demo: false };
+var OPT = { seconds: 1, icons: 4 };
+// The watch's OPT_ bits (src/c/draw.h); the ring's style and each action's gesture go in as their index in
+// the catalog's lists, at OPT_RING_SHIFT and the actions' shifts.
+var RING_SHIFT = 3, SHIFT = { more: 5, hide: 8 };
 
 // Before spots (1.2.0), each complication had an on/off switch in a fixed place, all on unless turned off:
-// settings saved then carry over as that layout. Up to 1.3.0 More Info came on a wrist flick (`flick`).
+// settings saved then carry over as that layout. Up to 1.3.0 More Info came on a wrist flick (`flick`), up
+// to 1.11.0 on a tap (`tap`), which a swipe takes over now.
 var OLD = { top: ['date', 'date'], wide: ['airport_on', 'airport'], left: ['rain', 'rain'], right: ['temp', 'temp'],
   card: ['card', 'event'] };
 
 function migrated(s) {
   if ('flick' in s) { s.tap = s.flick; delete s.flick; }
+  if ('tap' in s) { s.more = s.tap ? 'swipe' : 'off'; delete s.tap; }
   if ('gmtHour' in s) { s.ring = s.gmtHour ? 'gmt_hour' : 'gmt'; delete s.gmtHour; } // 1.6.0's switch
   if (s.layout || !s.saved) return s;
   s.layout = {};
@@ -52,10 +55,13 @@ function save(response) {
   try { v = JSON.parse(decodeURIComponent(response)); } catch (e) { return false; }
   var s = load();
   s.airport = normalized(v.airport);
-  ['fahrenheit', 'seconds', 'tap', 'icons', 'demo'].forEach(function (k) { s[k] = !!v[k]; });
+  ['fahrenheit', 'seconds', 'icons', 'demo'].forEach(function (k) { s[k] = !!v[k]; });
   s.layout = catalog.normalized(v.layout || {});
   s.ring = index(catalog.RINGS, v.ring) >= 0 ? v.ring : DEFAULTS.ring;
-  s.hide = index(catalog.HIDES, v.hide) >= 0 ? v.hide : DEFAULTS.hide;
+  catalog.ACTIONS.forEach(function (a) {
+    s[a.id] = index(catalog.GESTURES, v[a.id]) >= 0 ? v[a.id] : DEFAULTS[a.id];
+  });
+  if (s.hide === s.more) s.hide = 'off'; // one gesture, one action
   s.saved = true;
   localStorage.setItem(KEY, JSON.stringify(s));
   return true;
@@ -68,7 +74,7 @@ function options(s) {
   var bits = 0;
   for (var k in OPT) if (s[k]) bits |= OPT[k];
   bits |= Math.max(0, index(catalog.RINGS, s.ring)) << RING_SHIFT;
-  bits |= Math.max(0, index(catalog.HIDES, s.hide)) << HIDE_SHIFT;
+  for (var a in SHIFT) bits |= Math.max(0, index(catalog.GESTURES, s[a])) << SHIFT[a];
   return bits;
 }
 

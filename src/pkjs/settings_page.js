@@ -58,7 +58,8 @@ var STYLE = [
 
 // Runs in the page, as source text: keep it to what an older web view understands (no arrows or let).
 function pageScript(CAT, S) {
-  var layout = S.layout, selected = 'top', mode = 'rest', ring = S.ring || 'gmt', hide = S.hide || 'flicks';
+  var layout = S.layout, selected = 'top', mode = 'rest', ring = S.ring || 'gmt';
+  var picked = { more: S.more, hide: S.hide }; // each action's gesture (catalog.js ACTIONS)
   var face = document.getElementById('face');
   var GMT_ANGLE = 140; // the preview's GMT hand, in degrees: 09:20 on the 24-hour ring
 
@@ -229,7 +230,7 @@ function pageScript(CAT, S) {
       var row = el('button', 'row'), text = el('div', 'text'), chip;
       row.appendChild(el('div', 'check', layout[selected] === c.id ? '✓' : ''));
       text.appendChild(el('div', '', c.name));
-      text.appendChild(el('div', 'sub', c.id ? 'Tap: ' + c.tap : c.tap));
+      text.appendChild(el('div', 'sub', c.id ? 'More Info: ' + c.tap : c.tap));
       var also = c.id ? elsewhere(c.id) : [];
       if (also.length) text.appendChild(el('div', 'sub also', 'Also in the ' + also.join(' and the ')));
       row.appendChild(text);
@@ -243,7 +244,19 @@ function pageScript(CAT, S) {
     });
   }
 
-  // A list of choices to pick one of, like the spots' (catalog.js RINGS, HIDES).
+  // An action's gestures: one each, so picking one another action has moves it here, and that one goes off.
+  function drawGestures(action) {
+    var other = CAT.ACTIONS.filter(function (a) { return a.id !== action.id; })[0];
+    drawChoices(action.id, CAT.GESTURES.map(function (g) {
+      var sub = g.id === 'off' ? action.off : picked[other.id] === g.id ? 'Now ' + other.does + ': picking it moves it here' : g.sub;
+      return { id: g.id, name: g.name, sub: sub };
+    }), picked[action.id], function (id) {
+      if (id !== 'off' && picked[other.id] === id) picked[other.id] = 'off';
+      picked[action.id] = id;
+    });
+  }
+
+  // A list of choices to pick one of, like the spots' (catalog.js RINGS, GESTURES).
   function drawChoices(id, choices, chosen, pick) {
     var list = document.getElementById(id);
     list.innerHTML = '';
@@ -268,7 +281,7 @@ function pageScript(CAT, S) {
     drawFace();
     drawPicker();
     drawChoices('rings', CAT.RINGS, ring, function (id) { ring = id; });
-    drawChoices('hides', CAT.HIDES, hide, function (id) { hide = id; });
+    CAT.ACTIONS.forEach(drawGestures);
     document.getElementById('restore').style.display = isDefault() ? 'none' : '';
   }
 
@@ -283,13 +296,13 @@ function pageScript(CAT, S) {
     modes[i].onclick = function () { mode = this.getAttribute('data-mode'); render(); };
   }
 
-  ['fahrenheit', 'seconds', 'tap', 'icons', 'demo'].forEach(function (k) {
+  ['fahrenheit', 'seconds', 'icons', 'demo'].forEach(function (k) {
     document.getElementById(k).checked = !!S[k];
   });
   document.getElementById('airport').value = S.airport || '';
   document.getElementById('save').onclick = function () {
-    var v = { airport: document.getElementById('airport').value, layout: layout, ring: ring, hide: hide };
-    ['fahrenheit', 'seconds', 'tap', 'icons', 'demo'].forEach(function (k) {
+    var v = { airport: document.getElementById('airport').value, layout: layout, ring: ring, more: picked.more, hide: picked.hide };
+    ['fahrenheit', 'seconds', 'icons', 'demo'].forEach(function (k) {
       v[k] = document.getElementById(k).checked;
     });
     location.href = 'pebblejs://close#' + encodeURIComponent(JSON.stringify(v));
@@ -307,7 +320,8 @@ function toggle(id, label, sub) {
 }
 
 function html(settings, catalog) {
-  var cat = { SPOTS: catalog.SPOTS, COMPS: catalog.COMPS, TEXT: catalog.TEXT, RINGS: catalog.RINGS, HIDES: catalog.HIDES,
+  var cat = { SPOTS: catalog.SPOTS, COMPS: catalog.COMPS, TEXT: catalog.TEXT, RINGS: catalog.RINGS, GESTURES: catalog.GESTURES,
+    ACTIONS: catalog.ACTIONS,
     DEFAULT_LAYOUT: catalog.DEFAULT_LAYOUT };
   return '<!DOCTYPE html><html><head><meta charset="utf-8">' +
     '<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">' +
@@ -318,10 +332,9 @@ function html(settings, catalog) {
     '<h2 id="picking"></h2><div class="group" id="picker"></div>' +
     '<button id="restore" class="link">Restore the default layout</button>' +
     '<h2>Ring</h2><div class="group" id="rings"></div>' +
-    '<h2>Hide the hands</h2><div class="group" id="hides"></div>' +
+    catalog.ACTIONS.map(function (a) { return '<h2>' + a.title + '</h2><div class="group" id="' + a.id + '"></div>'; }).join('') +
     '<h2>Watch</h2><div class="group">' +
     toggle('seconds', 'Second hand', 'Off saves battery: the face redraws once a minute') +
-    toggle('tap', 'More Info on a tap', 'Tap the lit screen: it brightens and shows more for a minute') +
     toggle('icons', 'Status icons', 'Alarm, low battery, phone disconnected') + '</div>' +
     '<h2>Weather</h2><div class="group">' +
     '<label class="row"><div class="text"><div>Airport</div><div class="sub">ICAO code for METAR and TAF; ' +
