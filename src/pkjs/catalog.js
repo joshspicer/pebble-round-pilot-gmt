@@ -46,6 +46,15 @@ var COMPS = [
 // preview sizes its own font to match, so what fits there fits on the watch. The card's title is Gothic 24.
 var TEXT = { sample: 'RAIN 1h 40m', width: 81, title: 24 / 18 };
 
+// The edge ring's styles, in the order of the watch's RingStyle (src/c/hands.h): blue is always GMT, amber the
+// 12-hour dial of the hour and minute hands.
+var RINGS = [
+  { id: 'gmt', name: '24-hour GMT', sub: 'Every other hour numbered, for the GMT hand' },
+  { id: 'gmt_hour', name: 'GMT, current hour only', sub: 'One numeral, where the GMT hand is' },
+  { id: 'local_ticks', name: '12-hour ticks', sub: 'Local hours as ticks, and the GMT hour' },
+  { id: 'local_numerals', name: '12-hour numerals', sub: 'Local hours as numerals, and the GMT hour' }
+];
+
 var DEFAULT_LAYOUT = { top: 'date', wide: '', left: '', right: '', card: 'event' };
 
 function comp(id) {
@@ -86,5 +95,5 @@ function needs(layout) {
   return out;
 }
 
-module.exports = { SPOTS: SPOTS, COMPS: COMPS, TEXT: TEXT, DEFAULT_LAYOUT: DEFAULT_LAYOUT, comp: comp, fits: fits,
+module.exports = { SPOTS: SPOTS, COMPS: COMPS, TEXT: TEXT, RINGS: RINGS, DEFAULT_LAYOUT: DEFAULT_LAYOUT, comp: comp, fits: fits,
   normalized: normalized, layoutText: layoutText, needs: needs };

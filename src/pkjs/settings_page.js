@@ -29,6 +29,8 @@ var STYLE = [
   'box-shadow:0 0 0 2px rgba(10,132,255,.45)}',
   '.num{position:absolute;color:#1f6f9f;transform:translate(-50%,-50%);font-family:-apple-system,sans-serif}',
   '.num.dot{width:2px;height:2px;border-radius:50%;background:#1f6f9f}.num.gmt{color:#00aaff}',
+  '.num.local{color:#aa5500}.num.tick{background:#aa5500;border-radius:1px}',
+  '#face.tapped .num.local{color:#ffaa00}#face.tapped .num.tick{background:#ffaa00}',
   '.hand{position:absolute;left:50%;top:50%;transform-origin:0 50%;border-radius:4px;pointer-events:none;',
   'box-shadow:0 0 0 2px #000}',
   '.group{background:var(--card);border-radius:12px;overflow:hidden}',
@@ -56,7 +58,7 @@ var STYLE = [
 
 // Runs in the page, as source text: keep it to what an older web view understands (no arrows or let).
 function pageScript(CAT, S) {
-  var layout = S.layout, selected = 'top', mode = 'rest';
+  var layout = S.layout, selected = 'top', mode = 'rest', ring = S.ring || 'gmt';
   var face = document.getElementById('face');
   var GMT_ANGLE = 140; // the preview's GMT hand, in degrees: 09:20 on the 24-hour ring
 
@@ -134,14 +136,25 @@ function pageScript(CAT, S) {
     var k = face.clientWidth / 260;
     face.innerHTML = '';
     face.className = mode;
-    // The 24-hour ring as hands.c draws it: even hours as numerals, odd ones as dots; with "current hour
-    // only", the numeral of the hour the GMT hand is in and a dot for every other.
-    var only = document.getElementById('gmtHour').checked ? Math.floor(GMT_ANGLE / 15) || 24 : 0;
+    // The ring as hands.c draws it (catalog.js RINGS): blue for GMT, amber for the 12-hour dial.
+    var gmtHour = Math.floor(GMT_ANGLE / 15) || 24;
     for (var h = 1; h <= 24; h++) {
-      var a = h / 24 * 2 * Math.PI, numeral = only ? h === only : h % 2 === 0;
-      var n = numeral ? el('div', 'num' + (only ? ' gmt' : ''), String(h)) : el('div', 'num dot');
-      n.style.left = (130 + Math.sin(a) * (numeral ? 119 : 123)) * k + 'px';
-      n.style.top = (130 - Math.cos(a) * (numeral ? 119 : 123)) * k + 'px';
+      var a = h / 24 * 2 * Math.PI, n, r = 123;
+      if (ring === 'gmt' ? h % 2 === 0 : h === gmtHour) {
+        n = el('div', 'num' + (ring === 'gmt' ? '' : ' gmt'), String(h));
+        r = 119;
+      } else if (ring === 'local_ticks' && h % 2 === 0) {
+        n = el('div', 'num tick');
+        n.style.width = 2 * k + 'px';
+        n.style.height = 8 * k + 'px';
+        n.style.transform = 'translate(-50%,-50%) rotate(' + h * 15 + 'deg)';
+        r = 121.5;
+      } else if (ring === 'local_numerals' && h % 2 === 0) {
+        n = el('div', 'num local', String(h / 2));
+        r = 119;
+      } else n = el('div', 'num dot');
+      n.style.left = (130 + Math.sin(a) * r) * k + 'px';
+      n.style.top = (130 - Math.cos(a) * r) * k + 'px';
       n.style.fontSize = 10 * k + 'px';
       face.appendChild(n);
     }
@@ -219,6 +232,21 @@ function pageScript(CAT, S) {
     });
   }
 
+  // The ring's styles as a list to pick from, like the spots' (catalog.js RINGS).
+  function drawRings() {
+    var list = document.getElementById('rings');
+    list.innerHTML = '';
+    CAT.RINGS.forEach(function (r) {
+      var row = el('button', 'row'), text = el('div', 'text');
+      row.appendChild(el('div', 'check', ring === r.id ? '\u2713' : ''));
+      text.appendChild(el('div', '', r.name));
+      text.appendChild(el('div', 'sub', r.sub));
+      row.appendChild(text);
+      row.onclick = function () { ring = r.id; render(); };
+      list.appendChild(row);
+    });
+  }
+
   function drawMode() {
     var b = document.querySelectorAll('#mode button');
     for (var i = 0; i < b.length; i++) b[i].className = b[i].getAttribute('data-mode') === mode ? 'on' : '';
@@ -228,6 +256,7 @@ function pageScript(CAT, S) {
     drawMode();
     drawFace();
     drawPicker();
+    drawRings();
     document.getElementById('restore').style.display = isDefault() ? 'none' : '';
   }
 
@@ -236,20 +265,19 @@ function pageScript(CAT, S) {
     render();
   };
   document.getElementById('airport').oninput = render;
-  document.getElementById('gmtHour').onchange = drawFace;
 
   var modes = document.querySelectorAll('#mode button');
   for (var i = 0; i < modes.length; i++) {
     modes[i].onclick = function () { mode = this.getAttribute('data-mode'); render(); };
   }
 
-  ['fahrenheit', 'seconds', 'tap', 'icons', 'gmtHour', 'demo'].forEach(function (k) {
+  ['fahrenheit', 'seconds', 'tap', 'icons', 'demo'].forEach(function (k) {
     document.getElementById(k).checked = !!S[k];
   });
   document.getElementById('airport').value = S.airport || '';
   document.getElementById('save').onclick = function () {
-    var v = { airport: document.getElementById('airport').value, layout: layout };
-    ['fahrenheit', 'seconds', 'tap', 'icons', 'gmtHour', 'demo'].forEach(function (k) {
+    var v = { airport: document.getElementById('airport').value, layout: layout, ring: ring };
+    ['fahrenheit', 'seconds', 'tap', 'icons', 'demo'].forEach(function (k) {
       v[k] = document.getElementById(k).checked;
     });
     location.href = 'pebblejs://close#' + encodeURIComponent(JSON.stringify(v));
@@ -267,7 +295,8 @@ function toggle(id, label, sub) {
 }
 
 function html(settings, catalog) {
-  var cat = { SPOTS: catalog.SPOTS, COMPS: catalog.COMPS, TEXT: catalog.TEXT, DEFAULT_LAYOUT: catalog.DEFAULT_LAYOUT };
+  var cat = { SPOTS: catalog.SPOTS, COMPS: catalog.COMPS, TEXT: catalog.TEXT, RINGS: catalog.RINGS,
+    DEFAULT_LAYOUT: catalog.DEFAULT_LAYOUT };
   return '<!DOCTYPE html><html><head><meta charset="utf-8">' +
     '<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">' +
     '<meta name="color-scheme" content="light dark"><title>Pilot Briefing GMT</title><style>' + STYLE +
@@ -276,10 +305,10 @@ function html(settings, catalog) {
     '</div><div id="face"></div><p class="hint">Tap a spot on the face to choose what it shows.</p>' +
     '<h2 id="picking"></h2><div class="group" id="picker"></div>' +
     '<button id="restore" class="link">Restore the default layout</button>' +
+    '<h2>Ring</h2><div class="group" id="rings"></div>' +
     '<h2>Watch</h2><div class="group">' +
     toggle('seconds', 'Second hand', 'Off saves battery: the face redraws once a minute') +
     toggle('tap', 'More Info on a tap', 'Tap the lit screen: it brightens and shows more for a minute') +
-    toggle('gmtHour', 'GMT ring: current hour only', 'One numeral, where the GMT hand is; dots mark the rest') +
     toggle('icons', 'Status icons', 'Alarm, low battery, phone disconnected') + '</div>' +
     '<h2>Weather</h2><div class="group">' +
     '<label class="row"><div class="text"><div>Airport</div><div class="sub">ICAO code for METAR and TAF; ' +

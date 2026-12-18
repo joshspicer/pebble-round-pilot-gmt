@@ -42,8 +42,10 @@ has 64 colours, so:
   of rain, the temperature pill the high and low, and the card the event after next. A tap also asks
   the phone for fresh data; More Info lasts a minute, or until a second tap. It's a setting: with it off,
   the watch doesn't subscribe to touches, so the touch sensor stays off.
-- **A quieter GMT ring is a setting.** With "current hour only", the ring keeps a dot for each hour and
-  shows one numeral, the hour the GMT hand is in, in the hand's blue: the number you read, nothing else.
+- **The ring has four styles** (settings page, Ring). Blue is always GMT, amber the hour and minute hands'
+  12-hour dial: the 24-hour GMT ring; GMT with only the current hour's numeral (the one you read); or a local
+  12-hour dial, as ticks or numerals at every other dot, with the GMT hour's numeral still showing (it takes
+  the place of a local mark it lands on). The dots for every hour stay in all of them.
 - **The second hand is a setting** (on by default). With it off, the face redraws once a minute.
 
 ## Spots and complications
@@ -169,7 +171,7 @@ and stale reports ("KPAE -") change on time with the phone away. Each value is a
 | `ICONS` | `alarm,focus,phone_low,watch_low`; the phone sends phone_low (`phone/phone_state`). The watch adds alarm (`alarm_service_peek_next`), watch_low (≤ 20 %, not charging) and no_phone (app disconnected) itself |
 | `PHONE` | the phone's battery, "64" (`phone/phone_state`), for the Battery complication's More Info |
 | `LAYOUT` | each spot's complication, top to bottom: "date,airport,rain,temp,event" (`catalog.js`; "" leaves a spot empty) |
-| `OPTIONS` | the settings page's switches as bits: 1 second hand, 2 More Info on a tap, 4 status icons, 8 GMT ring with only the current hour's numeral |
+| `OPTIONS` | the settings page's switches as bits: 1 second hand, 2 More Info on a tap, 4 status icons, 8 and 16 the ring's style (0 24-hour GMT, 1 current GMT hour only, 2 12-hour ticks, 3 12-hour numerals) |
 | `WIND`, `WIND2` | "WIND 18012G20\|18012G20", then "WIND -" once the report is out of date; "A2995 · ^<observed>\|A2995". After a `\|` come shorter wordings, longest first: the watch shows the first that fits (`comps.c` slot_piece) |
 | `REFRESH` | watch → phone: send everything again (every 30 minutes, on a tap, on reconnect) |
 

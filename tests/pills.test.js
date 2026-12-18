@@ -120,6 +120,17 @@ test('settings from before spots carry over', function () {
   localStorage.s = { 'pilot-briefing-gmt-settings': JSON.stringify({ layout: {}, flick: false }) };
   assert.strictEqual(config.load().tap, false); // 1.3.0's flick switch is the tap switch now
   assert.ok(!('flick' in config.load()));
+  localStorage.s = { 'pilot-briefing-gmt-settings': JSON.stringify({ layout: {}, gmtHour: true }) };
+  assert.strictEqual(config.load().ring, 'gmt_hour'); // 1.6.0's switch is a ring style now
+  assert.strictEqual(config.options(config.load()) >> 3 & 3, 1);
+  config.save(encodeURIComponent(JSON.stringify({ ring: 'local_numerals' })));
+  assert.strictEqual(config.options(config.load()) >> 3 & 3, 3);
+  config.save(encodeURIComponent(JSON.stringify({ ring: 'sundial' })));
+  assert.strictEqual(config.load().ring, 'gmt');
+  // The ring styles are in the watch's RingStyle order (src/c/hands.h).
+  var h = require('fs').readFileSync(__dirname + '/../src/c/hands.h', 'utf8');
+  var order = h.match(/enum \{([^}]*)\} RingStyle/)[1].match(/RING_[A-Z_]+/g).map(function (r) { return r.slice(5).toLowerCase(); });
+  assert.deepStrictEqual(order, catalog.RINGS.map(function (r) { return r.id; }));
   assert.ok(!('airport_on' in s) && !('card' in s));
   localStorage.s = {};
 });

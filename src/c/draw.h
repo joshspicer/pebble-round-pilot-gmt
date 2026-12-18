@@ -3,7 +3,9 @@
 #include "comps.h"
 
 // The face's settings (OPTIONS, a bitmask from the settings page). The hands and the GMT ring always show.
-enum { OPT_SECONDS = 1, OPT_TAP = 2, OPT_ICONS = 4, OPT_GMT_HOUR = 8, OPT_DEFAULT = OPT_SECONDS | OPT_TAP };
+enum { OPT_SECONDS = 1, OPT_TAP = 2, OPT_ICONS = 4,
+       OPT_RING_SHIFT = 3, OPT_RING_MASK = 3,  // bits 8 and 16: the ring's style (hands.h RingStyle)
+       OPT_DEFAULT = OPT_SECONDS | OPT_TAP };
 
 // What the face shows that isn't in data.c: the watch's own state and settings.
 typedef struct FaceState {

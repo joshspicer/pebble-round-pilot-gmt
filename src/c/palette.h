@@ -11,6 +11,7 @@ typedef struct {
   GColor vfr, mvfr, ifr, lifr;  // flight categories (aviation's green, blue, red, magenta)
   GColor soon;       // the card's outline when its event is close
   GColor ring;       // the GMT hand's 24-hour ring
+  GColor local;      // the 12-hour dial's marks, in the hour and minute hands' amber
   GColor icon;       // status icon outlines (their red low-battery bars stay red)
 } Palette;
 
