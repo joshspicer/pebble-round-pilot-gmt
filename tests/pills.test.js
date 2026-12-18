@@ -86,10 +86,10 @@ test('settings page round trip', function () {
   var s = config.load();
   assert.strictEqual(s.airport, 'KSEA');
   assert.strictEqual(s.fahrenheit, false);
-  assert.strictEqual(config.options(s), 0); // nothing ticked: no seconds, no flick, no icons
+  assert.strictEqual(config.options(s), 0); // nothing ticked: no seconds, no tap, no icons
   // Unknown ids and ones that don't fit their spot (rain on the card) leave the spot empty.
   assert.deepStrictEqual(s.layout, { top: 'steps', wide: 'event', left: '', right: '', card: '' });
-  config.save(encodeURIComponent(JSON.stringify({ seconds: true, flick: true, icons: true })));
+  config.save(encodeURIComponent(JSON.stringify({ seconds: true, tap: true, icons: true })));
   s = config.load();
   assert.strictEqual(config.options(s), 7);
   assert.strictEqual(catalog.layoutText(s.layout), 'date,airport,rain,temp,event'); // no layout: the defaults
@@ -102,6 +102,9 @@ test('settings from before spots carry over', function () {
   assert.strictEqual(catalog.layoutText(s.layout), 'date,,rain,,event');
   assert.strictEqual(s.icons, false);
   assert.strictEqual(s.airport, 'KBFI');
+  localStorage.s = { 'pilot-briefing-gmt-settings': JSON.stringify({ layout: {}, flick: false }) };
+  assert.strictEqual(config.load().tap, false); // 1.3.0's flick switch is the tap switch now
+  assert.ok(!('flick' in config.load()));
   assert.ok(!('airport_on' in s) && !('card' in s));
   localStorage.s = {};
 });

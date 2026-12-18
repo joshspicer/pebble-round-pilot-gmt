@@ -9,7 +9,7 @@ var SPOTS = [
   { id: 'card', name: 'Card', card: true }
 ];
 
-// sample: how it reads at rest; more: what a flick (More Info) shows instead; needs: what the phone fetches.
+// sample: how it reads at rest; more: what a tap (More Info) shows instead; needs: what the phone fetches.
 var COMPS = [
   { id: 'date', name: 'Date', sample: 'FRI 18', more: 'Sunrise and sunset', needs: 'forecast' },
   { id: 'airport', name: 'Airport weather', sample: 'MVFR · BKN029 > IFR 19Z',

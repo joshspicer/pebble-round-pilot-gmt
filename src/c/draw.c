@@ -14,7 +14,7 @@
 // All of it stays clear of the GMT ring's numerals.
 //
 // Colour only where it means something: flight categories in theirs, the card amber when its event is
-// close. At rest everything here recedes (palette.c) so the hands read first; a flick brings it up.
+// close. At rest everything here recedes (palette.c) so the hands read first; a tap brings it up.
 _Static_assert(PBL_DISPLAY_WIDTH == 260 && PBL_DISPLAY_HEIGHT == 260, "layout is for Pebble Round 2 (gabbro)");
 #define PILL_H 26
 #define STROKE 2

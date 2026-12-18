@@ -3,12 +3,12 @@
 #include "comps.h"
 
 // The face's settings (OPTIONS, a bitmask from the settings page). The hands and the GMT ring always show.
-enum { OPT_SECONDS = 1, OPT_FLICK = 2, OPT_ICONS = 4, OPT_DEFAULT = 7 };
+enum { OPT_SECONDS = 1, OPT_TAP = 2, OPT_ICONS = 4, OPT_DEFAULT = 7 };
 
 // What the face shows that isn't in data.c: the watch's own state and settings.
 typedef struct FaceState {
   time_t now;
-  bool more;                // More Info is on (a wrist flick)
+  bool more;                // More Info is on (a tap)
   bool phone;               // the Pebble app is connected
   BatteryChargeState battery;
   bool watch_low;           // the watch's battery is low and not charging

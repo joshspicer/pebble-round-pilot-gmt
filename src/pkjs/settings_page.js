@@ -123,7 +123,7 @@ function pageScript(CAT, S) {
       var row = el('button', 'row'), text = el('div', 'text');
       row.appendChild(el('div', 'check', layout[selected] === c.id ? '✓' : ''));
       text.appendChild(el('div', '', c.name));
-      text.appendChild(el('div', 'sub', c.id ? 'Flick: ' + c.more : c.more));
+      text.appendChild(el('div', 'sub', c.id ? 'Tap: ' + c.more : c.more));
       row.appendChild(text);
       if (c.sample && !s.card) row.appendChild(el('span', 'chip', c.sample));
       row.onclick = function () { layout[selected] = c.id; render(); };
@@ -133,13 +133,13 @@ function pageScript(CAT, S) {
 
   function render() { drawFace(); drawPicker(); }
 
-  ['fahrenheit', 'seconds', 'flick', 'icons', 'demo'].forEach(function (k) {
+  ['fahrenheit', 'seconds', 'tap', 'icons', 'demo'].forEach(function (k) {
     document.getElementById(k).checked = !!S[k];
   });
   document.getElementById('airport').value = S.airport || '';
   document.getElementById('save').onclick = function () {
     var v = { airport: document.getElementById('airport').value, layout: layout };
-    ['fahrenheit', 'seconds', 'flick', 'icons', 'demo'].forEach(function (k) {
+    ['fahrenheit', 'seconds', 'tap', 'icons', 'demo'].forEach(function (k) {
       v[k] = document.getElementById(k).checked;
     });
     location.href = 'pebblejs://close#' + encodeURIComponent(JSON.stringify(v));
@@ -166,7 +166,7 @@ function html(settings, catalog) {
     '<h2 id="picking"></h2><div class="group" id="picker"></div>' +
     '<h2>Watch</h2><div class="group">' +
     toggle('seconds', 'Second hand', 'Off saves battery: the face redraws once a minute') +
-    toggle('flick', 'More Info on a wrist flick', 'Brightens the face and shows more for a minute') +
+    toggle('tap', 'More Info on a tap', 'Tap the lit screen: it brightens and shows more for a minute') +
     toggle('icons', 'Status icons', 'Alarm, low battery, phone disconnected') + '</div>' +
     '<h2>Weather</h2><div class="group">' +
     '<label class="row"><div class="text"><div>Airport</div><div class="sub">ICAO code for METAR and TAF; ' +

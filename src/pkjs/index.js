@@ -1,7 +1,7 @@
 // Phone side of Pilot Briefing GMT (PebbleKit JS): fetches the local weather (Open-Meteo, no key) and an
 // airport's METAR and TAF (aviationweather.gov Data API, no key), turns them into the face's pill
 // schedules (pills.js, ported from the iPhone app) and sends them. Sent on start and whenever the face
-// asks (REFRESH: every 30 minutes, on a wrist flick, on reconnect). README.md lists every message key.
+// asks (REFRESH: every 30 minutes, on a tap, on reconnect). README.md lists every message key.
 var pills = require('./pills');
 var config = require('./config');
 var demo = require('./demo');

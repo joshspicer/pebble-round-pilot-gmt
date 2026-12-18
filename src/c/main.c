@@ -8,13 +8,15 @@
 // the face reads by time, so countdowns and forecast trends stay right while the phone is away. README.md
 // has the message format.
 //
-// Watchfaces get no button events on PebbleOS (developer.repebble.com hardware-information page), so the
-// Hybrid's More Info button is a wrist flick here: More Info for a minute, and the phone is asked for
-// fresh data, as the Hybrid's flick does.
+// Watchfaces get no button events on PebbleOS (pebble.h: "Watchfaces cannot use the buttons"), so the
+// Hybrid's More Info button is a tap on the screen here (TouchService, touch_service_subscribe): More Info
+// for a minute, and the phone is asked for fresh data. A wrist flick is left to the OS for the backlight.
 
 #define MORE_SECONDS 60
 #define ASK_EVERY (30 * 60)   // ask the phone for new data this often (the iPhone app's default poll)
-#define ASK_MIN_GAP 60        // a flick asks at most once a minute (app.js refresh)
+#define ASK_MIN_GAP 60        // a tap asks at most once a minute (app.js refresh)
+#define TAP_MS 400            // a touch held longer isn't a tap
+#define TAP_SLOP 24           // pixels a tap may wander
 #define WATCH_LOW_PERCENT 20
 #define ALARM_AHEAD (24 * 3600)  // the alarm icon shows when the next alarm is within a day
 
@@ -89,11 +91,11 @@ static void subscribe(void) {
 
 static void more_done(void *ctx) { s_more_timer = NULL; redraw(); }
 
-static void flick(AccelAxisType axis, int32_t direction) {
+static void toggle_more(void) {
   if (!any_shown()) return; // nothing to show more of
   time_t now = time(NULL);
   if (s_more_until > now) {
-    s_more_until = 0; // a second flick turns it off, like pressing the button again (app.js toggle_more)
+    s_more_until = 0; // a second tap turns it off, like pressing the Hybrid's button again (app.js toggle_more)
   } else {
     s_more_until = now + MORE_SECONDS;
     if (s_more_timer) app_timer_cancel(s_more_timer);
@@ -103,11 +105,37 @@ static void flick(AccelAxisType axis, int32_t direction) {
   redraw();
 }
 
-// With More Info turned off the watch doesn't listen for flicks at all, which saves a little power.
-static void listen_for_flicks(void) {
-  accel_tap_service_unsubscribe();
+static uint64_t now_ms(void) {
+  time_t s;
+  uint16_t ms;
+  time_ms(&s, &ms);
+  return (uint64_t)s * 1000 + ms;
+}
+
+// A tap is a touch that lifts soon, near where it landed. A touch the OS marks non_navigational landed on
+// the idle face (pebble.h TouchEvent): it wakes the watch and does nothing else here, so the touch that
+// lights the screen never changes what it shows.
+static struct { bool live; GPoint at; uint64_t ms; } s_touch;
+
+static void touch(const TouchEvent *e, void *ctx) {
+  GPoint p = GPoint(e->x, e->y);
+  if (e->type == TouchEvent_Touchdown) {
+    s_touch.live = !e->non_navigational;
+    s_touch.at = p;
+    s_touch.ms = now_ms();
+  } else if (s_touch.live && abs(p.x - s_touch.at.x) + abs(p.y - s_touch.at.y) > TAP_SLOP) {
+    s_touch.live = false; // a drag, not a tap
+  } else if (e->type == TouchEvent_Liftoff && s_touch.live) {
+    s_touch.live = false;
+    if (now_ms() - s_touch.ms <= TAP_MS) toggle_more();
+  }
+}
+
+// With More Info turned off the watch doesn't listen for touches at all: the sensor then stays off.
+static void listen_for_taps(void) {
+  touch_service_unsubscribe();
   s_more_until = 0;
-  if (s_options & OPT_FLICK) accel_tap_service_subscribe(flick);
+  if (s_options & OPT_TAP) touch_service_subscribe(touch, NULL);
 }
 
 static void inbox(DictionaryIterator *iter, void *ctx) {
@@ -116,7 +144,7 @@ static void inbox(DictionaryIterator *iter, void *ctx) {
     s_options = opt->value->int32;
     persist_write_int(PERSIST_OPTIONS, s_options);
     subscribe();
-    listen_for_flicks();
+    listen_for_taps();
   }
   if (data_receive(iter) || opt) {
     read_layout();
@@ -157,7 +185,7 @@ static void init(void) {
   if (persist_exists(PERSIST_OPTIONS)) s_options = persist_read_int(PERSIST_OPTIONS);
   read_layout();
   subscribe();
-  listen_for_flicks();
+  listen_for_taps();
   connection_service_subscribe((ConnectionHandlers){ .pebble_app_connection_handler = connection });
   battery_state_service_subscribe(battery);
   unobstructed_area_service_subscribe((UnobstructedAreaHandlers){ .did_change = unobstructed_done }, NULL);
@@ -167,7 +195,7 @@ static void init(void) {
 
 static void deinit(void) {
   tick_timer_service_unsubscribe();
-  accel_tap_service_unsubscribe();
+  touch_service_unsubscribe();
   connection_service_unsubscribe();
   battery_state_service_unsubscribe();
   unobstructed_area_service_unsubscribe();

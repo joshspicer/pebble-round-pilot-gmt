@@ -7,7 +7,7 @@ wind, and the TAF's next category change), rain and temperature pills either sid
 next-event card (sunrise or sunset when there's no event left today), and status icons. Every spot can
 show something else: pick from the face's settings page.
 
-| Main | More Info (wrist flick) | An event 13 minutes away, data gone stale | Your own layout | Everything turned off |
+| Main | More Info (a tap) | An event 13 minutes away, data gone stale | Your own layout | Everything turned off |
 |---|---|---|---|---|
 | ![main](screenshots/gabbro_main.png) | ![more](screenshots/gabbro_more_info.png) | ![soon](screenshots/gabbro_event_soon.png) | ![yours](screenshots/gabbro_your_layout.png) | ![hands](screenshots/gabbro_hands_only.png) |
 
@@ -21,7 +21,7 @@ has 64 colours, so:
   fetches only what some spot shows.
 - **The hands read first.** At rest, the complications step back: grey text, dark outlines, and quieter
   mid-tone shades for the flight categories and the 24-hour ring. The amber hands stay at full brightness
-  with black keylines. A flick (More Info) brings everything up to full brightness. The colours are all in
+  with black keylines. A tap (More Info) brings everything up to full brightness. The colours are all in
   `src/c/palette.c`.
 - **Colour only where it means something.** Outlines and text are plain. In the airport pill, the flight
   category words are in aviation's colours (VFR green, MVFR blue, IFR red, LIFR magenta), so
@@ -34,12 +34,14 @@ has 64 colours, so:
   24-hour chapter ring at the edge (even hours as numerals with 24 at the top, as on a GMT bezel, and dots
   for the odd hours) and shows UTC, or the second zone if the phone sends one (`TZ2`); the date pill then names it
   ("THU 17 · LON").
-- **More Info is a wrist flick,** because PebbleOS doesn't send button events to watchfaces. A flick changes
+- **More Info is a tap on the screen,** because PebbleOS doesn't give watchfaces the buttons. The wrist flick
+  is left alone: it lights the screen, and the touch that wakes the face doesn't count either (TouchService
+  marks it `non_navigational`), so lighting the screen never changes what it shows. A tap changes
   every pill, so it's clear you're in it. The date pill shows the next sunrise and sunset. The airport pill shows the report's age, altimeter and temperature/dew point
   ("KPAE 12m · A2995 · 05/03"), grey once the report is over 55 minutes old. The rain pill shows the chance
-  of rain, the temperature pill the high and low, and the card the event after next. A flick also asks
-  the phone for fresh data; More Info lasts a minute, or until a second flick. It's a setting: with it
-  off, the watch doesn't listen for flicks.
+  of rain, the temperature pill the high and low, and the card the event after next. A tap also asks
+  the phone for fresh data; More Info lasts a minute, or until a second tap. It's a setting: with it off,
+  the watch doesn't subscribe to touches, so the touch sensor stays off.
 - **The second hand is a setting** (on by default). With it off, the face redraws once a minute.
 
 ## Spots and complications
@@ -84,6 +86,7 @@ How it's built:
 - **Unobstructed area** (`unobstructed_area_service_subscribe`, `layer_get_unobstructed_bounds`, fixed in
   SDK 4.44): when the system draws over the bottom of the screen, such as the timeline peek, the card and
   icons give way instead of being half covered.
+- **TouchService** (`touch_service_subscribe`, gabbro): a tap opens More Info.
 - **HealthService** (`health_service_sum_today`, `PBL_HEALTH` on gabbro): the Steps complication, with
   distance in the units the watch's health settings use (`health_service_get_measurement_system_for_display`).
 - **Platform defines**: the layout checks `PBL_DISPLAY_WIDTH`/`PBL_DISPLAY_HEIGHT` (260 × 260 on gabbro)
@@ -94,8 +97,6 @@ Not used, and why:
   such as text measuring, the alarm peek and the unobstructed area, are what the face needs, and the
   release notes say many aren't in Alloy yet.
 - **RGB backlight tint**: gabbro doesn't have it (`PBL_RGB_BACKLIGHT` is defined only for emery).
-- **Touch**: gabbro's SDK has a TouchService that watchfaces can subscribe to, so a tap could open More
-  Info. It's left out until it can be tried on the watch: the emulator can't send touches.
 - **A bundled `configPage`**: the guide documents it only for plugins. The settings page uses the
   documented `showConfiguration` flow.
 
@@ -107,7 +108,6 @@ uv tool install --python 3.13 pebble-tool       # pebble-tool needs Python 3.10�
 pebble sdk install latest                       # SDK 4.44: about 235 MB with the toolchain
 pebble build                                    # build/pilot-briefing-gmt.pbw
 pebble install --emulator gabbro                # Round 2 emulator (it runs on UTC)
-pebble emu-tap --emulator gabbro                # a wrist flick: More Info
 pebble screenshot --emulator gabbro --no-open main.png
 node tests/pills.test.js                        # the phone-side pill logic
 ```
@@ -162,8 +162,8 @@ and stale reports ("KPAE -") change on time with the phone away. Each value is a
 | `ICONS` | `alarm,focus,phone_low,watch_low`; the phone sends phone_low (`phone/phone_state`). The watch adds alarm (`alarm_service_peek_next`), watch_low (≤ 20 %, not charging) and no_phone (app disconnected) itself |
 | `PHONE` | the phone's battery, "64" (`phone/phone_state`), for the Battery complication's More Info |
 | `LAYOUT` | each spot's complication, top to bottom: "date,airport,rain,temp,event" (`catalog.js`; "" leaves a spot empty) |
-| `OPTIONS` | the settings page's switches as bits: 1 second hand, 2 More Info on a flick, 4 status icons |
-| `REFRESH` | watch → phone: send everything again (every 30 minutes, on a flick, on reconnect) |
+| `OPTIONS` | the settings page's switches as bits: 1 second hand, 2 More Info on a tap, 4 status icons |
+| `REFRESH` | watch → phone: send everything again (every 30 minutes, on a tap, on reconnect) |
 
 The phone side is PebbleKit JS (`src/pkjs`). It needs no API keys: Open-Meteo for temperature, sky, the
 15-minute rain forecast, high/low, rain chance and sunrise/sunset, and the aviationweather.gov Data API

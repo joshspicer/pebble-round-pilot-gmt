@@ -2,7 +2,7 @@
 #include <pebble.h>
 
 // The complications' colours. At rest they recede (grey and mid-tone shades), so the full-brightness hands
-// read first: it's a watch. A flick (More Info) brings everything up to full brightness. The hands'
+// read first: it's a watch. A tap (More Info) brings everything up to full brightness. The hands'
 // colours are in hands.c and never dim. Names are from the SDK's gcolor_definitions.h.
 typedef struct {
   GColor text;       // pill and card text
