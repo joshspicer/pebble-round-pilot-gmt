@@ -5,10 +5,9 @@
 #     Pebble appstore and tags it (v1.1.0) with a GitHub release. Every store release needs a version not
 #     used before (developer.repebble.com/guides/appstore-publishing/preparing-a-submission).
 #   - Pull requests build and test only.
-# The appstore trusts this file on main (the app's "Publish from GitHub Actions" setting), so there is no
-# stored credential: the release job asks GitHub for an OIDC token for appstore-api.repebble.com. As the
-# dashboard's template advises, only the release job may mint one, and it runs no code from the repo.
-# The app's store ID is the repository variable PEBBLE_APP_ID; while it's unset nothing goes to the store.
+# The appstore trusts this file on main (the dashboard's "Publish from GitHub Actions" setting), so there is
+# no stored credential: pebble publish exchanges GitHub's OIDC token for the store's. As the dashboard's
+# template advises, only the release job may mint one, and it doesn't build or run the repo's code.
 name: Publish
 
 on:
@@ -94,7 +93,7 @@ jobs:
 
   release:
     needs: build
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && vars.PEBBLE_APP_ID != ''
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -114,20 +113,27 @@ jobs:
             echo "new=true" >> "$GITHUB_OUTPUT"
           fi
 
+      # pebble publish reads package.json; the .pbw is the one the build job made, not rebuilt here.
+      - if: steps.new.outputs.new == 'true'
+        uses: actions/checkout@v4
       - if: steps.new.outputs.new == 'true'
         uses: actions/download-artifact@v4
         with: { name: pbw }
+      - if: steps.new.outputs.new == 'true'
+        uses: astral-sh/setup-uv@v6
 
-      - name: Upload to the Pebble appstore
+      - name: Publish to the Pebble appstore
         if: steps.new.outputs.new == 'true'
-        env:
-          APP_ID: ${{ vars.PEBBLE_APP_ID }}
+        # In GitHub Actions, pebble publish signs in with the workflow's OIDC token (pebble_tool
+        # commands/publish.py _github_oidc_token). It finds the app by the .pbw's UUID and adds a release,
+        # or creates the listing on the first run. The repo's screenshots replace the listing's each time.
         run: |
-          TOKEN=$(curl -fsS -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
-            "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=https://appstore-api.repebble.com" | jq -r .value)
-          curl -sS --fail-with-body -H "Authorization: Bearer $TOKEN" \
-            --form-string "version=$VERSION" -F "pbwFile=@pilot-briefing-gmt.pbw" --form-string isPublished=true \
-            "https://appstore-api.repebble.com/api/dashboard/apps/$APP_ID/releases"
+          uv tool install --python 3.13 "pebble-tool==$PEBBLE_TOOL_VERSION"
+          pebble publish --pbw pilot-briefing-gmt.pbw --non-interactive --is-published --no-gif-all-platforms \
+            --name "$(node -p "require('./package.json').pebble.displayName")" --version "$VERSION" \
+            --description "$(cat store/description.txt)" --source "https://github.com/$GH_REPO" \
+            --screenshots screenshots/gabbro_*.png --replace-screenshots \
+            --release-notes "https://github.com/$GH_REPO/releases/tag/v$VERSION" < /dev/null
 
       - name: Tag it with a GitHub release
         if: steps.new.outputs.new == 'true'

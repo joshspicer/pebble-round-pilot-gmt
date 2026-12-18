@@ -101,12 +101,10 @@ and push to main. The workflow uploads that version to the Pebble appstore, wher
 and the listing text. A push that leaves the version alone only updates the main build: every store
 release needs a version not used before ([preparing a submission][store]).
 
-Publishing uses the app's "Publish from GitHub Actions" setting on the
-[developer dashboard](https://developer.repebble.com/dashboard), which trusts `publish.yml` on main: no
-stored credentials. The app's store ID is the repository variable `PEBBLE_APP_ID`; while it's unset, nothing
-goes to the store. The listing itself (description, screenshots, banner) is edited on the dashboard:
-`store/description.txt` and `screenshots/gabbro_*.png` (260 × 260, unframed, as the store asks) are the
-text and images to use.
+Publishing uses the dashboard's "Publish from GitHub Actions" setting, which trusts `publish.yml` on main:
+no stored credentials. `pebble publish` finds the app by the `.pbw`'s UUID (the first run created the
+listing) and uploads the release with `store/description.txt` and `screenshots/gabbro_*.png`
+(260 × 260, unframed, as the store asks); those screenshots replace the listing's on each release.
 
 [store]: https://developer.repebble.com/guides/appstore-publishing/preparing-a-submission
 
