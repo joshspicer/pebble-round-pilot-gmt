@@ -1,27 +1,38 @@
 // The face's spots and the complications that can go in them: the settings page, the phone's fetching and
 // the watch (src/c/comps.h, which knows the same ids) all work from this list. Adding a complication: an
 // entry here and a case in comps.c.
+// box: where each spot is on the 260 x 260 watch, [x, y, w, h] (src/c/draw.c kSpots); grows: the least and
+// most width of a spot sized to what it shows, centred.
 var SPOTS = [
-  { id: 'top', name: 'Top pill' },
-  { id: 'wide', name: 'Wide pill' },
-  { id: 'left', name: 'Left pill' },
-  { id: 'right', name: 'Right pill' },
-  { id: 'card', name: 'Card', card: true }
+  { id: 'top', name: 'Top pill', box: [55, 35, 150, 26], grows: [82, 150] },
+  { id: 'wide', name: 'Wide pill', box: [36, 69, 188, 26] },
+  { id: 'left', name: 'Left pill', box: [22, 117, 94, 26] },
+  { id: 'right', name: 'Right pill', box: [144, 117, 94, 26] },
+  { id: 'card', name: 'Card', box: [42, 162, 176, 50], card: true }
 ];
 
-// sample: how it reads at rest; more: what a tap (More Info) shows instead; needs: what the phone fetches.
+// For the settings page's preview, the wordings the watch falls back through as room runs out (src/c/comps.c),
+// at rest and on a tap (`tapped`); the page shows the first that fits a spot, cutting the last with "…".
+// tap: what a tap (More Info) shows, in words. needs: what the phone fetches. card: the card's two lines.
 var COMPS = [
-  { id: 'date', name: 'Date', sample: 'FRI 18', more: 'Sunrise and sunset', needs: 'forecast' },
-  { id: 'airport', name: 'Airport weather', sample: 'MVFR · BKN029 > IFR 19Z',
-    more: 'Report age, altimeter, temperature/dew point', needs: 'airport' },
-  { id: 'rain', name: 'Rain', sample: 'RAIN 1h 40m', more: 'Chance of rain today', needs: 'forecast' },
-  { id: 'temp', name: 'Temperature', sample: '43° CLOUDY', more: 'High and low', needs: 'forecast' },
-  { id: 'sun', name: 'Sunrise and sunset', sample: '↑ 07:53  ↓ 16:19', more: 'Time to the next',
-    needs: 'forecast' },
-  { id: 'event', name: 'Next event', sample: '16:00 Standup', more: 'The event after', needs: 'forecast',
-    card: true },
-  { id: 'battery', name: 'Battery', sample: 'WATCH 80%', more: 'Phone battery' },
-  { id: 'steps', name: 'Steps', sample: '4,210 STEPS', more: 'Distance and calories' }
+  { id: 'date', name: 'Date', tap: 'Sunrise and sunset', needs: 'forecast',
+    rest: ['FRI 18'], tapped: ['\u2191 07:53  \u2193 16:19', '\u2193 16:19'] },
+  { id: 'airport', name: 'Airport weather', tap: 'Report age, altimeter, temperature/dew point', needs: 'airport',
+    rest: ['MVFR \u00b7 BKN029 > IFR 19Z', 'MVFR \u00b7 BKN029', 'MVFR'],
+    tapped: ['KPAE 12m \u00b7 A2995 \u00b7 05/03', 'KPAE 12m \u00b7 A2995', 'KPAE 12m'] },
+  { id: 'rain', name: 'Rain', tap: 'Chance of rain today', needs: 'forecast',
+    rest: ['RAIN 1h 40m', '1h 40m'], tapped: ['RAIN 80%', '80%'] },
+  { id: 'temp', name: 'Temperature', tap: 'High and low', needs: 'forecast',
+    rest: ['43\u00b0 CLOUDY', '43\u00b0'], tapped: ['H47 L38'] },
+  { id: 'sun', name: 'Sunrise and sunset', tap: 'Time to the next', needs: 'forecast',
+    rest: ['\u2191 07:53  \u2193 16:19', '\u2193 16:19'], tapped: ['SUNSET IN 2h 5m', 'SET 2h 5m', '2h 5m'] },
+  { id: 'event', name: 'Next event', tap: 'The event after', needs: 'forecast',
+    rest: ['16:00 Standup'], tapped: ['SAT 09:30 Design review'],
+    card: { rest: ['16:00 in 5h 20m', 'Standup'], tapped: ['SAT 09:30', 'Design review'] } },
+  { id: 'battery', name: 'Battery', tap: 'Phone battery',
+    rest: ['WATCH 80%', 'BATT 80%', '80%'], tapped: ['PHONE 64%', '64%'] },
+  { id: 'steps', name: 'Steps', tap: 'Distance and calories',
+    rest: ['4,210 STEPS', '4,210'], tapped: ['3.4 KM \u00b7 210 KCAL', '3.4 KM'] }
 ];
 
 var DEFAULT_LAYOUT = { top: 'date', wide: 'airport', left: 'rain', right: 'temp', card: 'event' };

@@ -18,8 +18,13 @@ var STYLE = [
   '-webkit-user-select:none;user-select:none}',
   '.spot{position:absolute;display:flex;align-items:center;justify-content:center;border:2px solid #555;',
   'color:#bbb;background:#000;border-radius:999px;white-space:nowrap;overflow:hidden;cursor:pointer;',
-  'padding:0 4px;font-family:-apple-system,system-ui,sans-serif}',
-  '.spot.card{border-radius:10px;flex-direction:column;line-height:1.15}',
+  'font-family:-apple-system,system-ui,sans-serif;transition:color .2s,border-color .2s}',
+  '.fit{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
+  '#face.tapped .spot{color:#fff;border-color:#aaa}#face.tapped .num{color:#3fa9f5}',
+  '#mode{display:flex;width:fit-content;margin:0 auto 14px;background:var(--card);border-radius:9px;padding:2px}',
+  '#mode button{font:600 13px -apple-system,sans-serif;border:0;background:none;color:var(--muted);',
+  'padding:6px 14px;border-radius:7px}#mode button.on{background:var(--accent);color:#fff}',
+  '.spot.card{border-radius:10px;flex-direction:column;line-height:1.2}',
   '.spot.empty{border-style:dashed;color:#555}.spot.sel{border-color:var(--accent);color:#fff;',
   'box-shadow:0 0 0 2px rgba(10,132,255,.45)}',
   '.num{position:absolute;color:#1f6f9f;transform:translate(-50%,-50%);font-family:-apple-system,sans-serif}',
@@ -31,7 +36,7 @@ var STYLE = [
   'font:inherit;text-align:left}.group>.row:first-child{border-top:0}',
   '.row .text{flex:1;min-width:0}.row .sub{color:var(--muted);font-size:13px;margin-top:2px}',
   '.chip{font-size:12px;font-weight:700;border:1.5px solid var(--line);border-radius:999px;padding:3px 8px;',
-  'white-space:nowrap;color:var(--muted);max-width:42%;overflow:hidden;text-overflow:ellipsis}',
+  'display:block;color:var(--muted);max-width:42%;flex:none}',
   '.check{width:22px;color:var(--accent);font-weight:700;text-align:center}',
   'input[type=checkbox]{appearance:none;-webkit-appearance:none;width:51px;height:31px;border-radius:16px;',
   'background:var(--line);position:relative;flex:none;transition:background .2s}',
@@ -48,10 +53,7 @@ var STYLE = [
 
 // Runs in the page, as source text: keep it to what an older web view understands (no arrows or let).
 function pageScript(CAT, S) {
-  var layout = S.layout, selected = 'top';
-  // The spots' boxes on the 260 × 260 watch (src/c/draw.c kSpots); the top pill grows to its content.
-  var BOX = { top: [130, 35, 0, 26], wide: [36, 69, 188, 26], left: [22, 117, 94, 26],
-    right: [144, 117, 94, 26], card: [42, 162, 176, 50] };
+  var layout = S.layout, selected = 'top', mode = 'rest';
   var face = document.getElementById('face');
 
   function comp(id) {
@@ -69,9 +71,20 @@ function pageScript(CAT, S) {
     return e;
   }
 
+  // Show the first of `alts` that fits `box`, as the watch does (comps.c text_piece); the last is cut with "…".
+  function fit(box, alts) {
+    var span = el('span', 'fit');
+    box.appendChild(span);
+    for (var i = 0; i < alts.length; i++) {
+      span.textContent = alts[i];
+      if (span.scrollWidth <= span.clientWidth) return;
+    }
+  }
+
   function drawFace() {
     var k = face.clientWidth / 260;
     face.innerHTML = '';
+    face.className = mode;
     for (var h = 2; h <= 24; h += 2) {
       var a = h / 24 * 2 * Math.PI, n = el('div', 'num', String(h));
       n.style.left = (130 + Math.sin(a) * 119) * k + 'px';
@@ -80,26 +93,27 @@ function pageScript(CAT, S) {
       face.appendChild(n);
     }
     CAT.SPOTS.forEach(function (s) {
-      var b = BOX[s.id], c = comp(layout[s.id]), d = el('div', 'spot' + (s.card ? ' card' : ''));
-      if (!c) { d.className += ' empty'; d.textContent = '+'; }
-      else if (s.card) { d.appendChild(el('div', '', '16:00 in 5h 20m')); d.appendChild(el('div', '', 'Standup')); }
-      else d.textContent = c.sample;
+      var b = s.box, c = comp(layout[s.id]), d = el('div', 'spot' + (s.card ? ' card' : ''));
       if (s.id === selected) d.className += ' sel';
+      if (!c) d.className += ' empty';
       d.style.top = b[1] * k + 'px';
       d.style.height = b[3] * k + 'px';
       d.style.fontSize = (s.card ? 13 : 12) * k + 'px';
-      if (s.id === 'top') {
+      d.style.padding = '0 ' + 8 * k + 'px';
+      if (s.grows) { // sized to what it shows, between its least and most width (draw.c)
         d.style.left = '50%';
         d.style.transform = 'translateX(-50%)';
-        d.style.minWidth = 82 * k + 'px';
-        d.style.maxWidth = 150 * k + 'px';
-        d.style.padding = '0 ' + 10 * k + 'px';
+        d.style.minWidth = s.grows[0] * k + 'px';
+        d.style.maxWidth = s.grows[1] * k + 'px';
       } else {
         d.style.left = b[0] * k + 'px';
         d.style.width = b[2] * k + 'px';
       }
       d.onclick = function () { selected = s.id; render(); };
       face.appendChild(d);
+      if (!c) fit(d, ['+']);
+      else if (s.card) c.card[mode].forEach(function (line) { fit(d, [line]); });
+      else fit(d, c[mode]);
     });
     // Hands at 10:08, as watch photos show them; they let taps through to the spots.
     [[304, 64, 7, '#ffaa00'], [48, 104, 7, '#ffaa00'], [140, 106, 3, '#00aaff']].forEach(function (hd) {
@@ -117,21 +131,35 @@ function pageScript(CAT, S) {
     var s = spot(selected), list = document.getElementById('picker');
     document.getElementById('picking').textContent = s.name + ' shows';
     list.innerHTML = '';
-    var options = [{ id: '', name: 'Nothing', more: 'Leave this spot empty' }];
+    var options = [{ id: '', name: 'Nothing', tap: 'Leave this spot empty' }];
     CAT.COMPS.forEach(function (c) { if (s.card ? c.card : true) options.push(c); });
     options.forEach(function (c) {
-      var row = el('button', 'row'), text = el('div', 'text');
+      var row = el('button', 'row'), text = el('div', 'text'), chip;
       row.appendChild(el('div', 'check', layout[selected] === c.id ? '✓' : ''));
       text.appendChild(el('div', '', c.name));
-      text.appendChild(el('div', 'sub', c.id ? 'Tap: ' + c.more : c.more));
+      text.appendChild(el('div', 'sub', c.id ? 'Tap: ' + c.tap : c.tap));
       row.appendChild(text);
-      if (c.sample && !s.card) row.appendChild(el('span', 'chip', c.sample));
       row.onclick = function () { layout[selected] = c.id; render(); };
       list.appendChild(row);
+      if (c.id && !s.card) {
+        chip = el('span', 'chip');
+        row.appendChild(chip);
+        fit(chip, c[mode]);
+      }
     });
   }
 
-  function render() { drawFace(); drawPicker(); }
+  function drawMode() {
+    var b = document.querySelectorAll('#mode button');
+    for (var i = 0; i < b.length; i++) b[i].className = b[i].getAttribute('data-mode') === mode ? 'on' : '';
+  }
+
+  function render() { drawMode(); drawFace(); drawPicker(); }
+
+  var modes = document.querySelectorAll('#mode button');
+  for (var i = 0; i < modes.length; i++) {
+    modes[i].onclick = function () { mode = this.getAttribute('data-mode'); render(); };
+  }
 
   ['fahrenheit', 'seconds', 'tap', 'icons', 'demo'].forEach(function (k) {
     document.getElementById(k).checked = !!S[k];
@@ -162,7 +190,8 @@ function html(settings, catalog) {
     '<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">' +
     '<meta name="color-scheme" content="light dark"><title>Pilot Briefing GMT</title><style>' + STYLE +
     '</style></head><body><h1>Pilot Briefing GMT</h1>' +
-    '<div id="face"></div><p class="hint">Tap a spot on the face to choose what it shows.</p>' +
+    '<div id="mode"><button data-mode="rest">At rest</button><button data-mode="tapped">More Info</button>' +
+    '</div><div id="face"></div><p class="hint">Tap a spot on the face to choose what it shows.</p>' +
     '<h2 id="picking"></h2><div class="group" id="picker"></div>' +
     '<h2>Watch</h2><div class="group">' +
     toggle('seconds', 'Second hand', 'Off saves battery: the face redraws once a minute') +

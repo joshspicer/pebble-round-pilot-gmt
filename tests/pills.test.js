@@ -117,6 +117,15 @@ test('catalog: what each layout fetches, and what fits where', function () {
   // Every complication the phone offers is one the watch knows (src/c/comps.c kIds).
   var c = require('fs').readFileSync(__dirname + '/../src/c/comps.c', 'utf8');
   catalog.COMPS.forEach(function (comp) { assert.ok(c.indexOf('"' + comp.id + '"') >= 0, comp.id); });
+  // Each has wordings for the preview, longest first, at rest and on a tap, and the card's two lines if it fits there.
+  catalog.COMPS.forEach(function (comp) {
+    ['rest', 'tapped'].forEach(function (m) {
+      assert.ok(comp[m].length > 0, comp.id + ' ' + m);
+      comp[m].forEach(function (t, i) { assert.ok(!i || t.length <= comp[m][i - 1].length, comp.id + ': ' + t); });
+      if (comp.card) assert.strictEqual(comp.card[m].length, 2, comp.id);
+    });
+  });
+  catalog.SPOTS.forEach(function (spot) { assert.strictEqual(spot.box.length, 4, spot.id); });
 });
 
 test('settings page: a data URL whose script runs', function () {
