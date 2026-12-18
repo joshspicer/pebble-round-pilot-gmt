@@ -8,7 +8,7 @@ sunset when there's no event left today), and status icons.
 
 | Main | More Info (wrist flick) | An event 13 minutes away, data gone stale | Everything turned off |
 |---|---|---|---|
-| ![main](docs/emulator-main.png) | ![more](docs/emulator-more-info.png) | ![soon](docs/emulator-event-soon.png) | ![hands](docs/emulator-hands-only.png) |
+| ![main](screenshots/gabbro_main.png) | ![more](screenshots/gabbro_more_info.png) | ![soon](screenshots/gabbro_event_soon.png) | ![hands](screenshots/gabbro_hands_only.png) |
 
 ## What changed from the Hybrid
 
@@ -87,6 +87,28 @@ it shows live data.
 
 Paths in the source comments (`apps/ataglance/…`, `hybridHRBridge/…`) are in the hybrid-hr-bridge repo,
 the face and iPhone app this one is ported from.
+
+## Install, releases and the appstore
+
+**Newest build of main:** [pilot-briefing-gmt.pbw](https://github.com/joshspicer/pebble-round-pilot-gmt/releases/download/main/pilot-briefing-gmt.pbw).
+Open it on your iPhone and share it to the Pebble app, or run `pebble install --phone <IP> pilot-briefing-gmt.pbw`
+with the Pebble app's Developer Connection on. The Build workflow (`.github/workflows/build.yml`) replaces it
+on every push to main.
+
+**Releases** follow the appstore's rules ([preparing a submission][store]): the `.pbw` carries the UUID,
+version, type and platforms, and every release needs a version not used before, as `major.minor.0`.
+
+1. Bump `version` in `package.json` (1.0.0, 1.1.0, …), commit, then tag it: `git tag v1.1.0 && git push --tags`.
+2. The workflow checks the tag matches, builds, and makes a GitHub release with the `.pbw`, the store
+   screenshots (`screenshots/gabbro_*.png`, 260 × 260, unframed, as the store asks) and the listing text
+   (`store/description.txt`).
+3. Upload it to the appstore, either on the [developer dashboard](https://developer.repebble.com/dashboard)
+   (new app: the `.pbw`, name, description, screenshots, and this repo as the source URL; later
+   versions: just the `.pbw` and release notes), or from this folder with the Pebble CLI:
+   `pebble login`, then `pebble publish --release-notes "…"`. Releases go live as soon as they're uploaded:
+   there's no review queue. Watchfaces are listed under Faces automatically.
+
+[store]: https://developer.repebble.com/guides/appstore-publishing/preparing-a-submission
 
 ## How data arrives
 

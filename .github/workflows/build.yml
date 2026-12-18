@@ -1,13 +1,17 @@
-# Builds the face with the Pebble CLI on every push to main and publishes the .pbw as the "latest"
-# release, so the newest build is always at
-# https://github.com/joshspicer/pebble-round-pilot-gmt/releases/latest/download/pilot-briefing-gmt.pbw
-# (open it on the iPhone and share it to the Pebble app). Pull requests build and test, nothing more.
-# Tooling: pebble-tool from PyPI and the Pebble SDK from Core Devices (developer.repebble.com/sdk).
+# Builds the face with the Pebble CLI and publishes it, following the appstore's release rules
+# (developer.repebble.com/guides/appstore-publishing): every release needs a version not used before.
+#   - Every push to main replaces the "main" pre-release: the newest build, always at
+#     https://github.com/joshspicer/pebble-round-pilot-gmt/releases/download/main/pilot-briefing-gmt.pbw
+#   - A version tag (v1.0.0, matching package.json "version") makes a numbered release with the .pbw,
+#     the store screenshots and description: what goes to the appstore (README.md "Publishing").
+#   - Pull requests build and test only.
+# Tooling: pebble-tool from PyPI and the Pebble SDK (developer.repebble.com/sdk).
 name: Build
 
 on:
   push:
     branches: [main]
+    tags: ["v*"]
   pull_request:
   workflow_dispatch:
 
@@ -49,21 +53,35 @@ jobs:
           pebble sdk activate "$PEBBLE_SDK_VERSION" < /dev/null || pebble sdk install "$PEBBLE_SDK_VERSION" < /dev/null
 
       - name: Build
-        run: pebble build < /dev/null
+        # pebble build names the .pbw after the checkout folder; give it the app's name.
+        run: |
+          pebble build < /dev/null
+          cp build/*.pbw pilot-briefing-gmt.pbw
 
       - uses: actions/upload-artifact@v4
         with:
           name: pilot-briefing-gmt
-          path: build/pilot-briefing-gmt.pbw
+          path: pilot-briefing-gmt.pbw
 
-      - name: Publish as the latest release
-        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+      - name: Publish main's build
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           short=$(git rev-parse --short HEAD)
-          gh release delete latest --yes --cleanup-tag || true
-          gh release create latest build/pilot-briefing-gmt.pbw \
-            --target "$GITHUB_SHA" --latest \
-            --title "Pilot Briefing GMT (main, $short)" \
-            --notes "Built from $short on main by the Build workflow. Open pilot-briefing-gmt.pbw on your iPhone and share it to the Pebble app, or run: pebble install --phone <IP> pilot-briefing-gmt.pbw"
+          gh release delete main --yes --cleanup-tag || true
+          gh release create main pilot-briefing-gmt.pbw --target "$GITHUB_SHA" --prerelease \
+            --title "Latest build of main ($short)" \
+            --notes "The newest build of main ($short), not an appstore release. Open pilot-briefing-gmt.pbw on your iPhone and share it to the Pebble app, or run: pebble install --phone <IP> pilot-briefing-gmt.pbw"
+
+      - name: Publish a version
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(node -p "require('./package.json').version")
+          if [ "$GITHUB_REF_NAME" != "v$version" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME doesn't match package.json version $version"; exit 1
+          fi
+          gh release create "$GITHUB_REF_NAME" pilot-briefing-gmt.pbw screenshots/gabbro_*.png store/description.txt \
+            --verify-tag --latest --title "Pilot Briefing GMT $version" --generate-notes
