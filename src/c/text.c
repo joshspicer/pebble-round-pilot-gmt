@@ -134,8 +134,7 @@ static void span(int minutes, char *out, size_t size) {
   else snprintf(out, size, "%dh %dm", minutes / 60, minutes % 60);
 }
 
-// Minutes rounded up, so "1m" until it's time (the Hybrid's 10-minute and whole-hour steps were there to
-// spare the e-ink; this screen redraws anyway).
+// Minutes rounded up, so "1m" until it's time.
 void text_countdown(int seconds, char *out, size_t size) {
   int minutes = (seconds + 59) / 60;
   span(minutes < 1 ? 1 : minutes, out, size);

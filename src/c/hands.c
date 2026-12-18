@@ -1,7 +1,7 @@
 #include "hands.h"
 #include <stdlib.h>
 
-// The hands, drawn last so they sit over the pills like the Hybrid's real ones. Angles use the SDK's
+// The hands, drawn last so they sit over the pills. Angles use the SDK's
 // TRIG_MAX_ANGLE (a full turn) with sin_lookup/cos_lookup (pebble.h); 0 is 12 o'clock.
 //
 // GMT hand: one turn in 24 hours, in UTC or the phone's second zone (named in the date pill;

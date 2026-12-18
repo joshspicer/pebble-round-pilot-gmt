@@ -13,7 +13,7 @@
 // shows sunrise and sunset on its card, as before.
 var pills = require('./pills');
 
-var PHONE_LOW = 20;     // percent, as the iPhone app's phone_low icon
+var PHONE_LOW = 20;     // percent: the low-phone-battery icon from here
 var EVENT_TITLE = 36;   // characters kept per title: the watch cuts it to fit ("…"); values must fit 255 bytes
 
 var state = { events: null, phoneBattery: null, fahrenheit: null };

@@ -24,7 +24,7 @@ bool data_receive(DictionaryIterator *iter);
 void data_pill(Slot slot, bool more, time_t now, char *out, size_t size);
 
 // The card's event: the next calendar event, or (skip 1, More Info) the one after. Sunrise and sunset fill
-// in when no event is left today, as in apps/ataglance/app.js next_event. False: nothing to show.
+// in when no event is left today. False: nothing to show.
 bool data_event(time_t now, int skip, Event *out);
 
 // The next sunrise and sunset after `now` (SUN lines titled "Sunrise" / "Sunset"); 0 when not known.

@@ -6,15 +6,15 @@
 #include "text.h"
 #include <string.h>
 
-// The At a Glance layout (apps/ataglance/art/layouts.py) moved to a 260 × 260 round screen (gabbro,
+// The layout on a 260 × 260 round screen (gabbro,
 // developer.repebble.com/guides/tools-and-resources/hardware-information), as spots that each show the
-// complication the settings put there (comps.c). From the top: a pill sized to its content (the Hybrid's
-// UTC-hour pill is the GMT hand here), a wide pill, a pair either side of the hub (the same size and
-// distance from it, like the Hybrid's 84 px pair), the card, then status icons where the circle narrows.
+// complication the settings put there (comps.c). From the top: a pill sized to its content, a wide pill, a
+// pair either side of the hub (the same size and distance from it), the card, then status icons where the
+// circle narrows.
 // All of it stays clear of the GMT ring's numerals.
 //
 // Colour only where it means something: flight categories in theirs, the card amber when its event is
-// close. At rest everything here recedes (palette.c) so the hands read first; a tap brings it up.
+// close. At rest everything here recedes (palette.c) so the hands read first; More Info brings it up.
 _Static_assert(PBL_DISPLAY_WIDTH == 260 && PBL_DISPLAY_HEIGHT == 260, "layout is for Pebble Round 2 (gabbro)");
 #define PILL_H 26
 #define STROKE 2
@@ -115,7 +115,7 @@ static GColor hand_color(const FaceState *st) {
     case HANDS_YELLOW: return GColorYellow;
     case HANDS_WHITE: return GColorWhite;
     case HANDS_AUTO: return st->lit ? GColorChromeYellow : GColorWhite;
-    default: return GColorChromeYellow; // the Hybrid's amber
+    default: return GColorChromeYellow;
   }
 }
 

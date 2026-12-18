@@ -7,8 +7,7 @@
 #include <string.h>
 
 // Each complication, at rest and in More Info, fitted to the room its spot gives it: longer wordings first,
-// shorter ones when they don't fit (the Hybrid's FacePills fits the same way by estimate; here the watch
-// measures). Adding one: an id here and in pkjs/catalog.js, and a case in comp_piece.
+// shorter ones when they don't fit, measured as drawn. Adding one: an id here and in pkjs/catalog.js, and a case in comp_piece.
 #define SEP " \xc2\xb7 "       // " · "
 #define REPORT_MAX_AGE 3300     // an airport report this old is out of date (METARs come hourly; pills.js)
 #define SUN_ICON 13             // icons.c icons_sun
@@ -111,7 +110,7 @@ static bool slot_piece(Slot slot, const FaceState *st, int room, Piece *out) {
   return text_piece(out, room, (const char *const *)alts, n);
 }
 
-// "43° CLOUDY", or just "43°" (FacePills.temperature). More Info: "H47 L38".
+// "43° CLOUDY", or just "43°". More Info: "H47 L38".
 static bool temp_piece(const FaceState *st, int room, Piece *out) {
   out->kind = PIECE_TEXT;
   data_pill(SLOT_TEMP, st->more, st->now, out->text, sizeof(out->text));

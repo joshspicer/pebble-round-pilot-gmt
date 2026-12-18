@@ -3,24 +3,25 @@
 #include "comps.h"
 
 // The gestures that bring up More Info or hide the hands, each set to one (catalog.js GESTURES, in order).
-typedef enum { GESTURE_SWIPE, GESTURE_DOUBLE_TAP, GESTURE_FLICKS, GESTURE_HOLD, GESTURE_OFF } Gesture;
+typedef enum { GESTURE_TWO_FLICKS, GESTURE_THREE_FLICKS, GESTURE_OFF } Gesture;
 
-// The face's settings (OPTIONS, a bitmask from the settings page). The GMT ring always shows.
 // The hour and minute hands' colour (catalog.js HANDS, in order). Without the backlight the screen shows by
 // the light it reflects, and amber (FFAA00) reflects no blue and part of the green: yellow (FFFF00) reflects
 // nearly what white does, and white the most. AUTO is amber while the backlight is on, white while it's off.
 typedef enum { HANDS_AMBER, HANDS_YELLOW, HANDS_WHITE, HANDS_AUTO } HandColor;
 
-enum { OPT_SECONDS = 1, OPT_BOLD = 2, OPT_ICONS = 4, // 2 was More Info on a tap up to 1.11.0 (main.c persist key)
-       OPT_RING_SHIFT = 3, OPT_RING_MASK = 3,  // bits 8 and 16: the ring's style (hands.h RingStyle)
-       OPT_MORE_SHIFT = 5, OPT_HIDE_SHIFT = 8, OPT_GESTURE_MASK = 7, // 3 bits each: More Info's, hiding's Gesture
-       OPT_HANDS_SHIFT = 11, OPT_HANDS_MASK = 3,                    // bits 2048 and 4096: the HandColor
-       OPT_DEFAULT = OPT_SECONDS | GESTURE_SWIPE << OPT_MORE_SHIFT | GESTURE_DOUBLE_TAP << OPT_HIDE_SHIFT };
+// The face's settings (OPTIONS, a bitmask from the settings page). The GMT ring always shows.
+enum { OPT_SECONDS = 1, OPT_BOLD = 2, OPT_ICONS = 4,
+       OPT_RING_SHIFT = 3, OPT_RING_MASK = 3,       // 2 bits each: the ring's style (hands.h RingStyle),
+       OPT_MORE_SHIFT = 5, OPT_HIDE_SHIFT = 7,      // More Info's and hiding's Gesture,
+       OPT_GESTURE_MASK = 3,
+       OPT_HANDS_SHIFT = 9, OPT_HANDS_MASK = 3,     // and the HandColor
+       OPT_DEFAULT = OPT_SECONDS | GESTURE_TWO_FLICKS << OPT_MORE_SHIFT | GESTURE_THREE_FLICKS << OPT_HIDE_SHIFT };
 
 // What the face shows that isn't in data.c: the watch's own state and settings.
 typedef struct FaceState {
   time_t now;
-  bool more;                // More Info is on (a tap)
+  bool more;                // More Info is on (a gesture)
   bool phone;               // the Pebble app is connected
   BatteryChargeState battery;
   bool watch_low;           // the watch's battery is low and not charging

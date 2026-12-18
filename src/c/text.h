@@ -7,13 +7,12 @@ void text_init(void);
 GFont text_small(void);   // pills and the card's "when" line
 GFont text_title(void);   // the card's title
 
-// Width as the watch will draw it. The Hybrid can't measure text, so FacePills.swift estimates widths
-// from photos; PebbleOS can (graphics_text_layout_get_content_size), so everything here fits by measuring.
+// Width as the watch will draw it (graphics_text_layout_get_content_size): everything fits by measuring.
 int text_w(const char *s, GFont f);
 // Text centred in r (text_small or text_title).
 void text_in(GContext *ctx, const char *s, GFont f, GRect r);
 
-// The airport line shortened by measured width, in FacePills.airportLine's order.
+// The airport line shortened to its measured room: VFR drops the ceiling first, others the wind.
 void text_fit_wx(char *text, int room);
 // Cuts s to fit `room` in f, at a word boundary if it can, ending in "…".
 void text_ellipsize(char *s, GFont f, int room);

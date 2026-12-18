@@ -16,29 +16,29 @@ var SPOTS = [
 ];
 
 // For the settings page's preview, the wordings the watch falls back through as room runs out (src/c/comps.c),
-// at rest and on a tap (`tapped`); the page shows the first that fits a spot, cutting the last with "…".
-// {AIRPORT} is the airport set on the page. tap: what a tap (More Info) shows, in words. needs: what the phone fetches. card: the card's two lines.
+// at rest and in More Info (`more`); the page shows the first that fits a spot, cutting the last with "…".
+// {AIRPORT} is the airport set on the page. info: what More Info shows, in words. needs: what the phone fetches. card: the card's two lines.
 var COMPS = [
-  { id: 'date', name: 'Date', tap: 'Sunrise and sunset', needs: 'forecast',
-    rest: ['FRI 18'], tapped: ['\u2191 07:53  \u2193 16:19', '\u2193 16:19'] },
-  { id: 'airport', name: 'Airport weather', tap: 'Report age, altimeter, temperature/dew point', needs: 'airport',
+  { id: 'date', name: 'Date', info: 'Sunrise and sunset', needs: 'forecast',
+    rest: ['FRI 18'], more: ['\u2191 07:53  \u2193 16:19', '\u2193 16:19'] },
+  { id: 'airport', name: 'Airport weather', info: 'Report age, altimeter, temperature/dew point', needs: 'airport',
     rest: ['MVFR \u00b7 BKN029 > IFR 19Z', 'MVFR \u00b7 BKN029', 'MVFR'],
-    tapped: ['{AIRPORT} 12m \u00b7 A2995 \u00b7 05/03', '{AIRPORT} 12m \u00b7 A2995', '{AIRPORT} 12m'] },
-  { id: 'rain', name: 'Rain', tap: 'Chance of rain today', needs: 'forecast',
-    rest: ['RAIN 1h 40m', '1h 40m'], tapped: ['RAIN 80%', '80%'] },
-  { id: 'temp', name: 'Temperature', tap: 'High and low', needs: 'forecast',
-    rest: ['43\u00b0 CLOUDY', '43\u00b0'], tapped: ['H47 L38'] },
-  { id: 'sun', name: 'Sunrise and sunset', tap: 'Time to the next', needs: 'forecast',
-    rest: ['\u2191 07:53  \u2193 16:19', '\u2193 16:19'], tapped: ['SUNSET IN 2h 5m', 'SET 2h 5m', '2h 5m'] },
-  { id: 'event', name: 'Next event', tap: 'The event after', needs: 'forecast',
-    rest: ['16:00 Standup'], tapped: ['SAT 09:30 Design review'],
-    card: { rest: ['16:00 in 5h 20m', 'Standup'], tapped: ['SAT 09:30', 'Design review'] } },
-  { id: 'battery', name: 'Battery', tap: 'Phone battery',
-    rest: ['WATCH 80%', 'BATT 80%', '80%'], tapped: ['PHONE 64%', '64%'] },
-  { id: 'wind', name: 'Wind', tap: 'Altimeter and the report\u2019s age', needs: 'airport',
-    rest: ['WIND 18012G20', '18012G20'], tapped: ['A2995 \u00b7 12m', 'A2995'] },
-  { id: 'steps', name: 'Steps', tap: 'Distance and calories',
-    rest: ['4,210 STEPS', '4,210'], tapped: ['3.4 KM \u00b7 210 KCAL', '3.4 KM'] }
+    more: ['{AIRPORT} 12m \u00b7 A2995 \u00b7 05/03', '{AIRPORT} 12m \u00b7 A2995', '{AIRPORT} 12m'] },
+  { id: 'rain', name: 'Rain', info: 'Chance of rain today', needs: 'forecast',
+    rest: ['RAIN 1h 40m', '1h 40m'], more: ['RAIN 80%', '80%'] },
+  { id: 'temp', name: 'Temperature', info: 'High and low', needs: 'forecast',
+    rest: ['43\u00b0 CLOUDY', '43\u00b0'], more: ['H47 L38'] },
+  { id: 'sun', name: 'Sunrise and sunset', info: 'Time to the next', needs: 'forecast',
+    rest: ['\u2191 07:53  \u2193 16:19', '\u2193 16:19'], more: ['SUNSET IN 2h 5m', 'SET 2h 5m', '2h 5m'] },
+  { id: 'event', name: 'Next event', info: 'The event after', needs: 'forecast',
+    rest: ['16:00 Standup'], more: ['SAT 09:30 Design review'],
+    card: { rest: ['16:00 in 5h 20m', 'Standup'], more: ['SAT 09:30', 'Design review'] } },
+  { id: 'battery', name: 'Battery', info: 'Phone battery',
+    rest: ['WATCH 80%', 'BATT 80%', '80%'], more: ['PHONE 64%', '64%'] },
+  { id: 'wind', name: 'Wind', info: 'Altimeter and the report\u2019s age', needs: 'airport',
+    rest: ['WIND 18012G20', '18012G20'], more: ['A2995 \u00b7 12m', 'A2995'] },
+  { id: 'steps', name: 'Steps', info: 'Distance and calories',
+    rest: ['4,210 STEPS', '4,210'], more: ['3.4 KM \u00b7 210 KCAL', '3.4 KM'] }
 ];
 
 // A new install starts simple: the date and the next event; the settings page adds the rest.
@@ -58,7 +58,7 @@ var RINGS = [
 // The hour and minute hands' colours, in the watch's HandColor order (src/c/draw.h), and how they look
 // on the settings page (`at`: the colour an unlit glance sees).
 var HANDS = [
-  { id: 'amber', name: 'Amber', sub: 'The Hybrid\u2019s colour', at: '#ffaa00' },
+  { id: 'amber', name: 'Amber', sub: 'Warm, and brightest with the backlight on', at: '#ffaa00' },
   { id: 'yellow', name: 'Yellow', sub: 'Brighter without the backlight, and still warm', at: '#ffff00' },
   { id: 'white', name: 'White', sub: 'The brightest without the backlight', at: '#ffffff' },
   { id: 'auto', name: 'White when the light\u2019s off', sub: 'Amber while the backlight is on', at: '#ffffff' }
@@ -66,10 +66,8 @@ var HANDS = [
 
 // The gestures, in the watch's Gesture order (src/c/draw.h), and the actions that each take one of them.
 var GESTURES = [
-  { id: 'swipe', name: 'Swipe', sub: 'Across the lit screen, any way' },
-  { id: 'double_tap', name: 'Double tap', sub: 'Two quick taps' },
-  { id: 'flicks', name: 'Two wrist flicks', sub: 'The first lights the screen as usual; flick again right after' },
-  { id: 'hold', name: 'Press and hold', sub: 'A finger on the lit screen for a moment' },
+  { id: 'two_flicks', name: 'Two wrist flicks', sub: 'The first lights the screen as usual; flick again right after' },
+  { id: 'three_flicks', name: 'Three wrist flicks', sub: 'Once more after the second' },
   { id: 'off', name: 'Off' }
 ];
 var ACTIONS = [

@@ -1,20 +1,16 @@
 # Pilot Briefing GMT for Pebble Round 2
 
-A Pebble take on the At a Glance face from [hybrid-hr-bridge](https://github.com/joshspicer/hybrid-hr-bridge) (`apps/ataglance`, for the Skagen Gen 6 Hybrid), rebuilt for **Pebble Round 2**: SDK platform `gabbro`,
-a 260 × 260 round screen with 64 colours ([hardware information][hw]). It starts simple: the date pill and the
-next-event card (sunrise or sunset when there's no event left today), with the second hand. The settings
-page fills the other spots from the Hybrid's rows (the airport pill with METAR category, ceiling, wind and
-the TAF's next category change; rain and temperature either side of the hub) and more, and turns on the
-status icons. The Hybrid's UTC-hour pill is a GMT hand here.
+A GMT watchface with a pilot's briefing for **Pebble Round 2**: SDK platform `gabbro`, a 260 × 260 round
+screen with 64 colours ([hardware information][hw]). It starts simple: the date pill and the next-event card
+(sunrise or sunset when there's no event left today), with the second hand. The settings page fills the
+other spots (the airport pill with METAR category, ceiling, wind and the TAF's next category change; rain,
+temperature, wind, sunrise and sunset, battery, steps) and turns on the status icons.
 
 | Aviation | Just the hands and the GMT ring | More Info | An event 13 minutes away, the report gone stale | Your own layout, 12-hour ring |
 |---|---|---|---|---|
 | ![aviation](screenshots/gabbro_1_aviation.png) | ![hands](screenshots/gabbro_2_hands_only.png) | ![more](screenshots/gabbro_3_more_info.png) | ![soon](screenshots/gabbro_4_event_soon.png) | ![yours](screenshots/gabbro_5_your_layout.png) |
 
-## What changed from the Hybrid
-
-The Hybrid's design worked around e-ink, four greys and real hands. Here the screen redraws freely and
-has 64 colours, so:
+## Design
 
 - **Every spot is yours.** The settings page is a picture of the face: tap a spot and pick what it shows,
   or nothing, down to just the hands and the GMT ring ("Spots and complications" below). The phone then
@@ -28,16 +24,15 @@ has 64 colours, so:
   "MVFR > IFR 18Z" reads blue to red. Separators are dimmed, and an old report ("KPAE -") goes darker
   still. The card's outline turns amber 15 minutes before its event, and the low-battery bars stay red.
 - **Exact countdowns.** The card says "in 5h 20m" and the rain pill "RAIN 1h 40m" (or "1h40m", then "2h"
-  if it won't fit). The Hybrid's whole-hour and 10-minute steps were there to spare the e-ink.
+  if it won't fit).
 - **Drawn hands with black keylines,** so they stand off the text they cross. Amber hour and minute
   hands, a red second hand, and a blue **GMT hand** that goes round once a day. It reads against the
   24-hour chapter ring at the edge (even hours as numerals with 24 at the top, as on a GMT bezel, and dots
   for the odd hours) and shows UTC, or the second zone if the phone sends one (`TZ2`); the date pill then names it
   ("THU 17 · LON").
-- **More Info is a gesture,** because PebbleOS doesn't give watchfaces the buttons: a swipe across the lit
-  screen unless the settings pick another. It changes every pill, so it's clear you're in it. The date pill
-  shows the next sunrise and sunset. The airport pill shows the report's age, altimeter and temperature/dew
-  point ("KPAE 12m · A2995 · 05/03"), grey once the report is over 55 minutes old. The rain pill shows the
+- **More Info** changes every pill, so it's clear you're in it. The date pill shows the next sunrise and
+  sunset. The airport pill shows the report's age, altimeter and temperature/dew point
+  ("KPAE 12m · A2995 · 05/03"), grey once the report is over 55 minutes old. The rain pill shows the
   chance of rain, the temperature pill the high and low, and the card the event after next. It also asks
   the phone for fresh data, and lasts a minute or until the gesture again.
 - **The ring has four styles** (settings page, Ring). Blue is always GMT, amber the hour and minute hands'
@@ -45,19 +40,17 @@ has 64 colours, so:
   12-hour dial, as ticks or numerals at every other dot, with the GMT hour's numeral still showing (it takes
   the place of a local mark it lands on). The dots for every hour stay in all of them.
 - **Hands for a glance without the backlight** (settings page, Hands). Unlit, the screen shows by the
-  light it reflects, and the Hybrid's amber (FFAA00) reflects no blue and only part of the green, so it
+  light it reflects, and amber (FFAA00) reflects no blue and only part of the green, so it
   reads dimmer than it looks lit. Yellow (FFFF00) reflects nearly what white does, and white the most; or
   the hands can be white while the light is off and amber while it's on (BacklightService, subscribed only
   then). "Bolder hands" widens the hour and minute hands from 7 to 10 pixels.
-- **The hands can step aside** for 5 seconds, so a time that puts them over a pill never hides it: a double
-  tap unless the settings pick another. The ring stays, and the gesture again brings them back early.
-- **Gestures, one per action** (settings page): a swipe, a double tap, two wrist flicks, a press and hold,
-  or off, for More Info and for hiding the hands. A single tap does nothing, and neither does a single wrist
-  flick, which the OS keeps for lighting the screen: of two flicks, the second (within 1.5 s) counts. A
-  swipe or hold counts whatever TouchService's `non_navigational` says, as PebbleOS arms touch only after
-  a touch wake or a button, not the flick that lit the screen. The watch listens only for what the
-  settings use: no touch sensor without a swipe, double tap or hold, and no accelerometer taps without two
-  flicks.
+- **The hands can step aside** for 5 seconds, so a time that puts them over a pill never hides it. The
+  ring stays, and the gesture again brings them back early.
+- **Gestures are wrist flicks.** A watchface gets no buttons (pebble.h) and no touch (PebbleOS keeps touch
+  for watchapps: `applib/touch_service.c`), so More Info and hiding the hands each take two flicks, three
+  flicks, or off: two for More Info and three for the hands unless the settings say otherwise. The OS keeps
+  the first flick to light the screen; the second comes within 1.5 s of it, a third within 1 s of that. The
+  accelerometer's tap service runs only while a gesture is set.
 - **The second hand is a setting** (on by default). With it off, the face redraws once a minute.
 
 ## Spots and complications
@@ -89,7 +82,6 @@ How it's built:
   (longest first, at rest and in More Info) for the settings page's preview, which fits them as the watch does. The settings page
   (`settings_page.js`) draws its picker from it, `index.js` fetches only what the layout `needs`, and the
   watch gets the layout as `LAYOUT`.
-- Settings from 1.2.0 and earlier (an on/off switch per fixed complication) carry over (`config.js`).
 
 ## Pebble SDK 2026 features used
 
@@ -107,8 +99,9 @@ How it's built:
 - **Unobstructed area** (`unobstructed_area_service_subscribe`, `layer_get_unobstructed_bounds`, fixed in
   SDK 4.44): when the system draws over the bottom of the screen, such as the timeline peek, the card and
   icons give way instead of being half covered.
-- **TouchService** (`touch_service_subscribe`, gabbro) and **AccelerometerService**
-  (`accel_tap_service_subscribe`): the gestures for More Info and hiding the hands.
+- **AccelerometerService** (`accel_tap_service_subscribe`): the wrist-flick gestures.
+- **BacklightService** (`backlight_service_subscribe`, `light_is_on`): hands that are white while the light
+  is off and amber while it's on.
 - **HealthService** (`health_service_sum_today`, `PBL_HEALTH` on gabbro): the Steps complication, with
   distance in the units the watch's health settings use (`health_service_get_measurement_system_for_display`).
 - **Platform defines**: the layout checks `PBL_DISPLAY_WIDTH`/`PBL_DISPLAY_HEIGHT` (260 × 260 on gabbro)
@@ -136,9 +129,6 @@ node tests/pills.test.js                        # the phone-side pill logic
 
 In the emulator, the face shows sample data (`src/pkjs/demo.js`) until settings are saved. On a phone,
 it shows live data.
-
-Paths in the source comments (`apps/ataglance/…`, `hybridHRBridge/…`) are in the hybrid-hr-bridge repo,
-the face and iPhone app this one is ported from.
 
 ## Install, releases and the appstore
 
@@ -168,15 +158,15 @@ numbered because the store keeps their order, and the first is the one people se
 ## How data arrives
 
 The watch keeps time and draws the hands. Everything else comes from the phone as AppMessage
-strings, which the watch keeps in persistent storage (`src/c/data.c`). Most of them are **schedules**,
-as on the Hybrid (`config.pills`, apps/ataglance/README.md): `unix\ttext\n` lines in time order. The face
+strings, which the watch keeps in persistent storage (`src/c/data.c`). Most of them are **schedules**:
+`unix\ttext\n` lines in time order. The face
 shows the last line whose time has come, and `""` hides the pill. So the rain countdown, forecast trends
 and stale reports ("KPAE -") change on time with the phone away. Each value is at most
 255 bytes, the size of one persist string.
 
 | Key | Content |
 |---|---|
-| `WX`, `WX2` | airport line, full length (the watch measures it and shortens it the way `FacePills.airportLine` does); More Info's "KPAE ^<observed> · A2995 · 05/03" (`^unix`: the watch writes the report's age) |
+| `WX`, `WX2` | airport line, full length (the watch measures it and shortens it: `text.c` text_fit_wx); More Info's "KPAE ^<observed> · A2995 · 05/03" (`^unix`: the watch writes the report's age) |
 | `RAIN`, `RAIN2` | "RAIN @1797480000" before a spell (`@unix`: the watch writes a clock time in its own zone and 12/24-hour style), "RAIN ~1797486000" during it (`~unix`: the watch counts down to it), "NO RAIN"; "RAIN 80%" |
 | `TEMP`, `TEMP2` | "43° CLOUDY" (the watch drops the sky word if it doesn't fit); "H47 L38" |
 | `EVENTS` | calendar events (`calendar/event`), `start\ttitle` lines, soonest first |
@@ -185,15 +175,14 @@ and stale reports ("KPAE -") change on time with the phone away. Each value is a
 | `ICONS` | `alarm,focus,phone_low,watch_low`; the phone sends phone_low (`phone/phone_state`). The watch adds alarm (`alarm_service_peek_next`), watch_low (≤ 20 %, not charging) and no_phone (app disconnected) itself |
 | `PHONE` | the phone's battery, "64" (`phone/phone_state`), for the Battery complication's More Info |
 | `LAYOUT` | each spot's complication, top to bottom: "date,airport,rain,temp,event" (`catalog.js`; "" leaves a spot empty) |
-| `OPTIONS` | the settings page's switches as bits: 1 second hand, 2 bolder hands, 4 status icons, 8 and 16 the ring's style (0 24-hour GMT, 1 current GMT hour only, 2 12-hour ticks, 3 12-hour numerals), 32 to 128 More Info's gesture and 256 to 1024 hiding's (0 swipe, 1 double tap, 2 two wrist flicks, 3 press and hold, 4 off), 2048 and 4096 the hands' colour (0 amber, 1 yellow, 2 white, 3 white while the light is off). Bit 2 was More Info on a tap up to 1.11.0; the watch has kept them under a new persist key since 1.12.0 |
+| `OPTIONS` | the settings page's switches as bits: 1 second hand, 2 bolder hands, 4 status icons; then two bits each for the ring's style at 8 (0 24-hour GMT, 1 current GMT hour only, 2 12-hour ticks, 3 12-hour numerals), More Info's gesture at 32 and hiding's at 128 (0 two flicks, 1 three flicks, 2 off), and the hands' colour at 512 (0 amber, 1 yellow, 2 white, 3 white while the light is off) |
 | `WIND`, `WIND2` | "WIND 18012G20\|18012G20", then "WIND -" once the report is out of date; "A2995 · ^<observed>\|A2995". After a `\|` come shorter wordings, longest first: the watch shows the first that fits (`comps.c` slot_piece) |
 | `REFRESH` | watch → phone: send everything again (every 30 minutes, with More Info, on reconnect) |
 
 The phone side is PebbleKit JS (`src/pkjs`). It needs no API keys: Open-Meteo for temperature, sky, the
 15-minute rain forecast, high/low, rain chance and sunrise/sunset, and the aviationweather.gov Data API
-for the METAR and TAF. `pills.js` is a port of the iPhone app's `FacePills.swift`,
-`AviationWeather.swift`, `AviationForecast.swift` and `WeatherService.rainWindows`. Its tests use the iPhone
-app's own cases. Settings (airport, °F/°C if the watch doesn't give its own, second hand, which complications show, sample data) are on the face's settings page in the Pebble app.
+for the METAR and TAF. `pills.js` turns them into schedules; `tests/pills.test.js` covers it. Settings are on
+the face's settings page in the Pebble app.
 
 Calendar events and the phone's battery come from the Pebble app's plugin sources (above). The SDK 4.44
 emulator has them too, with made-up events, so you can try them there.

@@ -1,14 +1,9 @@
-// The At a Glance pills as schedules, ported from the iPhone app so the Pebble face reads the same:
-//   hybridHRBridge/Services/FacePills.swift        airport, airportMore, temperature, rain, countdown
-//   hybridHRBridge/Services/AviationWeather.swift  METAR fields, ceilingText, flight category
-//   hybridHRBridge/Services/AviationForecast.swift TAF trend
-//   hybridHRBridge/Services/Runways.swift          windText
-//   hybridHRBridge/Services/WeatherService.swift   rainWindows, watchText
+// The face's pills as schedules: airport (METAR category, ceiling, TAF trend), wind, temperature, rain.
 // A schedule is [[unix seconds, text], …] in time order; the face shows the last entry whose time has come.
 // Pure functions (no Pebble APIs), so tests/pills.test.js runs them in node.
 
 var REPORT_MAX_AGE = 3300; // an airport report older than this reads "KPAE -" (METARs come hourly)
-var HORIZON = 6 * 3600;    // a TAF change counts if it starts within this (AviationForecast.horizon)
+var HORIZON = 6 * 3600;    // a TAF change counts if it starts within this
 
 function pad(n, w) { var s = String(Math.abs(n)); while (s.length < w) s = '0' + s; return s; }
 
@@ -92,7 +87,7 @@ function trendText(t) {
 }
 
 // "MVFR · BKN029 · 18012 > IFR 03Z": everything; the watch measures and drops parts to fit
-// (src/c/draw.c fit_wx, the same order as FacePills.airportLine).
+// (src/c/text.c text_fit_wx).
 function airportLine(category, ceiling, wind, trendStr) {
   var base = [category, ceiling, wind].filter(function (s) { return s; }).join(' · ');
   return trendStr ? base + ' > ' + trendStr : base;
@@ -113,8 +108,7 @@ function airport(r, id) {
 }
 
 // More Info: "KPAE ^<observed> · A2994 · 05/M02". The watch writes the report's age for ^ ("KPAE 12m") and
-// greys the line once it's old, so the details stay readable with their age instead of turning into
-// "KPAE -" as FacePills.airportMore does.
+// greys the line once it's old, so the details stay readable with their age.
 function airportMore(r, id) {
   if (!r) return [];
   var parts = [id + ' ^' + r.observed];
@@ -148,8 +142,7 @@ function temperature(temp, sky, until) { return [[0, sky ? temp + ' ' + sky : te
 
 // "RAIN @<start>" until a spell starts (the watch writes the clock time), then "RAIN ~<end>" while it
 // falls (the watch counts down to it: "RAIN 1h 40m"), "NO RAIN" after the last, hidden at `until`.
-// FacePills.rain schedules every countdown step for the Hybrid; this watch redraws anyway, so one entry
-// per spell does. spells: [{start, end (null: still falling at the forecast's end), snow}], unix seconds.
+// One entry per spell. spells: [{start, end (null: still falling at the forecast's end), snow}], unix seconds.
 function rain(spells, until) {
   if (!spells) return [];
   var out = [], from = 0;
@@ -167,7 +160,7 @@ function rain(spells, until) {
   return out.filter(function (e) { return e[0] < until; }).concat([[until, '']]);
 }
 
-// Open-Meteo minutely_15 slots [{start, mm, snowCm}] → up to `limit` spells (WeatherService.rainWindows).
+// Open-Meteo minutely_15 slots [{start, mm, snowCm}] → up to `limit` spells.
 function rainWindows(slots, now, limit) {
   limit = limit || 3;
   var ahead = slots.filter(function (s) { return s.start + 900 > now; }), out = [], from = 0;

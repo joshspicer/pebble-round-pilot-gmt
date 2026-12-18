@@ -3,26 +3,22 @@
 #include "draw.h"
 #include <string.h>
 
-// Pilot Briefing GMT for PebbleOS, after the Hybrid's At a Glance face. The watch keeps time and redraws
+// Pilot Briefing GMT for PebbleOS. The watch keeps time and redraws
 // every second (or minute: subscribe); everything else comes from the phone (pkjs/index.js) as schedules
 // the face reads by time, so countdowns and forecast trends stay right while the phone is away. README.md
 // has the message format.
 //
-// Watchfaces get no button events on PebbleOS (pebble.h: "Watchfaces cannot use the buttons"), so the
-// Hybrid's More Info button is a gesture here, the settings' pick (TouchService, touch_service_subscribe: a
-// swipe, a double tap or a hold; AccelerometerService, accel_tap_service_subscribe: two wrist flicks, as the
-// OS keeps the first to light the screen): More Info for a minute, and the phone is asked for fresh data.
-// Another gesture can hide the hands for a few seconds, to read what they cover.
+// A watchface gets no buttons (pebble.h: "Watchfaces cannot use the buttons") and no touch (PebbleOS
+// applib/touch_service.c: "Touch is reserved for watchapps"), so its gestures are wrist flicks
+// (AccelerometerService, accel_tap_service_subscribe). The OS keeps the first to light the screen: two or
+// three in a row bring up More Info for a minute (and ask the phone for fresh data) or hide the hands for
+// a few seconds, as the settings pick.
 
 #define MORE_SECONDS 60
-#define ASK_EVERY (30 * 60)   // ask the phone for new data this often (the iPhone app's default poll)
-#define ASK_MIN_GAP 60        // More Info asks at most once a minute (app.js refresh)
-#define TAP_MS 400            // a touch held longer isn't a tap
-#define TAP_SLOP 24           // pixels a tap (or a hold) may wander
-#define SWIPE_PX 60           // pixels a swipe travels
-#define DOUBLE_TAP_MS 500     // a second tap this soon after the first
-#define FLICK_PAIR_MS 1500    // a second wrist flick this soon after the first (which lit the screen)
-#define HOLD_MS 600           // a touch held this long, in place
+#define ASK_EVERY (30 * 60)   // ask the phone for new data this often
+#define ASK_MIN_GAP 60        // More Info asks at most once a minute
+#define SECOND_FLICK_MS 1500  // the second flick comes this soon after the one that lit the screen
+#define THIRD_FLICK_MS 1000   // and a third this soon after the second
 #define HIDE_MS 5000          // how long the hands stay hidden
 #define WATCH_LOW_PERCENT 20
 #define ALARM_AHEAD (24 * 3600)  // the alarm icon shows when the next alarm is within a day
@@ -30,11 +26,12 @@
 static Window *s_window;
 static Layer *s_canvas;
 static time_t s_more_until, s_last_ask;
-static AppTimer *s_more_timer, *s_hide_timer, *s_hold_timer, *s_flick_timer;
+static AppTimer *s_more_timer, *s_hide_timer, *s_flick_timer;
+static int s_flicks;
 static int s_options = OPT_DEFAULT;  // the settings page's switches (OPTIONS, kept in persist)
 static Comp s_layout[SPOT_COUNT];    // what each spot shows (LAYOUT, which data.c keeps)
 static TimeUnits s_unit;
-#define PERSIST_OPTIONS 1004         // apart from data.c's message keys; 1003 held 1.11.0's bits, read no more
+#define PERSIST_OPTIONS 1005         // apart from data.c's message keys
 
 // LAYOUT is the spots' complication ids, top to bottom ("date,airport,rain,temp,event"); before the phone
 // has sent one, the face's original layout.
@@ -109,7 +106,7 @@ static void toggle_more(void) {
   if (!any_shown()) return; // nothing to show more of
   time_t now = time(NULL);
   if (s_more_until > now) {
-    s_more_until = 0; // the gesture again turns it off, like pressing the Hybrid's button again (app.js toggle_more)
+    s_more_until = 0; // the gesture again turns it off
   } else {
     s_more_until = now + MORE_SECONDS;
     if (s_more_timer) app_timer_cancel(s_more_timer);
@@ -141,77 +138,28 @@ static void gestured(Gesture g) {
   if (gesture(OPT_HIDE_SHIFT) == g) toggle_hands();
 }
 
-// Timers do all the timing (time_ms can step back between two events in the emulator). A one-shot timer
-// with nothing to do marks a window: `pending` is true while it hasn't fired.
-static void clear(void *ctx) { *(AppTimer **)ctx = NULL; }
-static AppTimer *s_tap_timer, *s_press_timer;
-static void open_window(AppTimer **t, uint32_t ms) { *t = app_timer_register(ms, clear, t); }
-static bool close_window(AppTimer **t) {
-  if (!*t) return false;
-  app_timer_cancel(*t);
-  *t = NULL;
-  return true;
+// The flicks in a row so far, counted when the next is late (or at two, when nothing waits for a third).
+static void flicks_done(void *ctx) {
+  s_flick_timer = NULL;
+  int n = s_flicks;
+  s_flicks = 0;
+  if (n == 2) gestured(GESTURE_TWO_FLICKS);
+  if (n >= 3) gestured(GESTURE_THREE_FLICKS);
 }
 
-// A tap lifts soon and near where it landed; a swipe travels SWIPE_PX or more (its farthest point, as the
-// SDK doesn't say a lift carries one); a hold stays put for HOLD_MS. TouchEvent's non_navigational isn't
-// used: PebbleOS arms touch only after a touch wake gesture or a button (event_loop.c prv_touch_raw,
-// touch_session_arm), not the wrist flick that lit the screen, so every touch after a flick carries it.
-// The face's gestures are deliberate enough without it: no single tap does anything.
-static struct { bool down, moved; GPoint at; int far; } s_touch;
-
-static void hold_done(void *ctx) {
-  s_hold_timer = NULL;
-  if (!s_touch.down || s_touch.moved) return;
-  s_touch.down = false; // its lift is neither a tap nor a swipe
-  gestured(GESTURE_HOLD);
-}
-
-static void touch(const TouchEvent *e, void *ctx) {
-  GPoint p = GPoint(e->x, e->y);
-  if (e->type == TouchEvent_Touchdown) {
-    s_touch.down = true;
-    s_touch.moved = false;
-    s_touch.at = p;
-    s_touch.far = 0;
-    close_window(&s_press_timer);
-    open_window(&s_press_timer, TAP_MS);
-    close_window(&s_hold_timer);
-    if (uses(GESTURE_HOLD)) s_hold_timer = app_timer_register(HOLD_MS, hold_done, NULL);
-    return;
-  }
-  if (!s_touch.down) return;
-  int dist = abs(p.x - s_touch.at.x) + abs(p.y - s_touch.at.y);
-  if ((p.x || p.y) && dist > s_touch.far) s_touch.far = dist; // (0, 0) is off the round screen: no position
-  if (s_touch.far > TAP_SLOP) s_touch.moved = true;
-  if (e->type != TouchEvent_Liftoff) return;
-  s_touch.down = false;
-  close_window(&s_hold_timer);
-  bool quick = close_window(&s_press_timer);
-  if (s_touch.far >= SWIPE_PX) {
-    gestured(GESTURE_SWIPE);
-  } else if (quick && !s_touch.moved) {
-    if (close_window(&s_tap_timer)) gestured(GESTURE_DOUBLE_TAP);
-    else open_window(&s_tap_timer, DOUBLE_TAP_MS);
-  }
-}
-
-// The OS reports each wrist flick (it lights the screen on its own), so it's the second of two that counts.
 static void flick(AccelAxisType axis, int32_t direction) {
-  if (close_window(&s_flick_timer)) gestured(GESTURE_FLICKS);
-  else open_window(&s_flick_timer, FLICK_PAIR_MS);
+  if (s_flick_timer) app_timer_cancel(s_flick_timer);
+  s_flick_timer = NULL;
+  s_flicks++;
+  if (s_flicks >= 3 || (s_flicks == 2 && !uses(GESTURE_THREE_FLICKS))) flicks_done(NULL);
+  else s_flick_timer = app_timer_register(s_flicks == 1 ? SECOND_FLICK_MS : THIRD_FLICK_MS, flicks_done, NULL);
 }
 
-// The watch listens only for the gestures the settings use: the touch sensor for a swipe, a double tap or
-// a hold, and the accelerometer's tap service for two flicks. Neither runs if nothing uses it.
+// The accelerometer's tap service (it reports flicks) runs only while a gesture is set.
 static void listen(void) {
-  touch_service_unsubscribe();
   accel_tap_service_unsubscribe();
-  close_window(&s_hold_timer);
-  s_touch.down = false;
   s_more_until = 0;
-  if (uses(GESTURE_SWIPE) || uses(GESTURE_DOUBLE_TAP) || uses(GESTURE_HOLD)) touch_service_subscribe(touch, NULL);
-  if (uses(GESTURE_FLICKS)) accel_tap_service_subscribe(flick);
+  if (uses(GESTURE_TWO_FLICKS) || uses(GESTURE_THREE_FLICKS)) accel_tap_service_subscribe(flick);
 }
 
 static void inbox(DictionaryIterator *iter, void *ctx) {
@@ -271,7 +219,6 @@ static void init(void) {
 
 static void deinit(void) {
   tick_timer_service_unsubscribe();
-  touch_service_unsubscribe();
   accel_tap_service_unsubscribe();
   connection_service_unsubscribe();
   battery_state_service_unsubscribe();

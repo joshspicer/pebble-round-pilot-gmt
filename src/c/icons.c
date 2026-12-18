@@ -2,8 +2,7 @@
 #include "data.h"
 #include "palette.h"
 
-// The status icons of apps/ataglance (art/icons.swift draws the Hybrid's bitmaps), as vector shapes in
-// a 16 × 16 box: alarm, focus, low phone battery, low watch battery (README.md `icons`), then "no phone",
+// The status icons, as vector shapes in a 16 × 16 box: alarm, focus, low phone battery, low watch battery (README.md `icons`), then "no phone",
 // which the watch adds itself. The low-battery level bar is red: the one thing to notice.
 #define SIZE 16
 #define GAP 8

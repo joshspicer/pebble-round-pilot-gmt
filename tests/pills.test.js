@@ -1,6 +1,5 @@
-// node tests/pills.test.js — the ported pill logic against the iPhone app's own cases
-// (hybridHRBridge/hybridHRBridgeTests/FacePillsTests.swift). Width-based shortening isn't here: on the
-// Pebble the watch measures and shortens (src/c/draw.c fit_wx), so the phone sends the full line.
+// node tests/pills.test.js — the pill logic, settings and catalogue. Width-based shortening isn't here: the
+// watch measures and shortens (src/c/comps.c), so the phone sends the full line.
 var assert = require('assert');
 var p = require('../src/pkjs/pills');
 var config;
@@ -99,64 +98,44 @@ test('settings page round trip', function () {
   assert.strictEqual(config.options(s) & 7, 0); // nothing ticked: no seconds, no icons
   // Unknown ids and ones that don't fit their spot (rain on the card) leave the spot empty.
   assert.deepStrictEqual(s.layout, { top: 'steps', wide: 'event', left: '', right: '', card: '' });
-  config.save(encodeURIComponent(JSON.stringify({ seconds: true, icons: true, more: 'hold', hide: 'swipe' })));
+  config.save(encodeURIComponent(JSON.stringify({ seconds: true, icons: true, more: 'three_flicks', hide: 'off' })));
   s = config.load();
-  assert.strictEqual(config.options(s), 1 | 4 | 3 << 5 | 0 << 8);
+  assert.strictEqual(config.options(s), 1 | 4 | 1 << 5 | 2 << 7);
   assert.strictEqual(catalog.layoutText(s.layout), 'date,,,,event'); // no layout: the defaults
 });
 
-test('settings from before spots carry over', function () {
-  localStorage.s = { 'pilot-briefing-gmt-settings': JSON.stringify({ airport: 'KBFI', saved: true, date: true,
-    airport_on: false, rain: true, temp: false, card: true, icons: false }) };
-  var s = config.load();
-  assert.strictEqual(catalog.layoutText(s.layout), 'date,,rain,,event');
-  assert.strictEqual(s.icons, false);
-  assert.strictEqual(s.airport, 'KBFI');
-  localStorage.s = { 'pilot-briefing-gmt-settings': JSON.stringify({ airport: 'KBFI', saved: true }) };
-  assert.strictEqual(catalog.layoutText(config.load().layout), 'date,airport,rain,temp,event'); // all were on
-  localStorage.s = {}; // a new install: the date and the next event, seconds on, icons off
-  assert.strictEqual(catalog.layoutText(config.load().layout), 'date,,,,event');
-  // Seconds; More Info on a swipe, a double tap hides the hands: the watch's OPT_DEFAULT (draw.h).
-  assert.strictEqual(config.options(config.load()), 1 | 0 << 5 | 1 << 8);
-  localStorage.s = { 'pilot-briefing-gmt-settings': JSON.stringify({ layout: {}, flick: false }) };
-  assert.strictEqual(config.load().more, 'off'); // 1.3.0's flick switch, then the tap switch, turned it off
-  assert.ok(!('flick' in config.load()) && !('tap' in config.load()));
-  localStorage.s = { 'pilot-briefing-gmt-settings': JSON.stringify({ layout: {}, tap: true }) };
-  assert.strictEqual(config.load().more, 'swipe'); // up to 1.11.0, a tap
-  localStorage.s = { 'pilot-briefing-gmt-settings': JSON.stringify({ layout: {}, gmtHour: true }) };
-  assert.strictEqual(config.load().ring, 'gmt_hour'); // 1.6.0's switch is a ring style now
-  assert.strictEqual(config.options(config.load()) >> 3 & 3, 1);
-  config.save(encodeURIComponent(JSON.stringify({ ring: 'local_numerals' })));
-  assert.strictEqual(config.options(config.load()) >> 3 & 3, 3);
-  config.save(encodeURIComponent(JSON.stringify({ ring: 'sundial' })));
-  assert.strictEqual(config.load().ring, 'gmt');
-  // The ring styles are in the watch's RingStyle order (src/c/hands.h).
-  var h = require('fs').readFileSync(__dirname + '/../src/c/hands.h', 'utf8');
-  var order = h.match(/enum \{([^}]*)\} RingStyle/)[1].match(/RING_[A-Z_]+/g).map(function (r) { return r.slice(5).toLowerCase(); });
-  assert.deepStrictEqual(order, catalog.RINGS.map(function (r) { return r.id; }));
-  // Gestures: 3 bits each, More Info's at 32, hiding's at 256, in the watch's Gesture order (draw.h); an
-  // unknown one is the default, and one gesture does one thing.
-  config.save(encodeURIComponent(JSON.stringify({ more: 'flicks', hide: 'off' })));
-  assert.strictEqual(config.options(config.load()) >> 5 & 7, 2);
-  assert.strictEqual(config.options(config.load()) >> 8 & 7, 4);
-  config.save(encodeURIComponent(JSON.stringify({ more: 'wink', hide: 'wink' })));
-  assert.strictEqual(config.load().more, 'swipe');
-  assert.strictEqual(config.load().hide, 'double_tap');
-  config.save(encodeURIComponent(JSON.stringify({ more: 'hold', hide: 'hold' })));
-  assert.strictEqual(config.load().hide, 'off');
-  // The hands: amber unless set, at 2048; bolder at 2; in the watch's HandColor order (draw.h).
-  assert.strictEqual(config.load().hands, 'amber');
-  config.save(encodeURIComponent(JSON.stringify({ hands: 'auto', bold: true })));
-  assert.strictEqual(config.options(config.load()) >> 11 & 3, 3);
-  assert.strictEqual(config.options(config.load()) & 2, 2);
-  config.save(encodeURIComponent(JSON.stringify({ hands: 'neon' })));
-  assert.strictEqual(config.load().hands, 'amber');
+test('settings: defaults, choices, and the watch\'s OPTIONS bits', function () {
   var d = require('fs').readFileSync(__dirname + '/../src/c/draw.h', 'utf8');
-  var hc = d.match(/enum \{([^}]*)\} HandColor/)[1].match(/HANDS_[A-Z]+/g).map(function (r) { return r.slice(6).toLowerCase(); });
-  assert.deepStrictEqual(hc, catalog.HANDS.map(function (r) { return r.id; }));
-  order = d.match(/enum \{([^}]*)\} Gesture/)[1].match(/GESTURE_[A-Z_]+/g).map(function (r) { return r.slice(8).toLowerCase(); });
-  assert.deepStrictEqual(order, catalog.GESTURES.map(function (r) { return r.id; }));
-  assert.ok(!('airport_on' in s) && !('card' in s));
+  var h = require('fs').readFileSync(__dirname + '/../src/c/hands.h', 'utf8');
+  function shift(name) { return +d.match(new RegExp(name + ' = (\\d+)'))[1]; }
+  function order(src, type, prefix) {
+    return src.match(new RegExp('enum \\{([^}]*)\\} ' + type))[1].match(new RegExp(prefix + '[A-Z_]+', 'g'))
+      .map(function (r) { return r.slice(prefix.length).toLowerCase(); });
+  }
+  // Each list is in its watch enum's order.
+  assert.deepStrictEqual(order(h, 'RingStyle', 'RING_'), catalog.RINGS.map(function (r) { return r.id; }));
+  assert.deepStrictEqual(order(d, 'Gesture', 'GESTURE_'), catalog.GESTURES.map(function (r) { return r.id; }));
+  assert.deepStrictEqual(order(d, 'HandColor', 'HANDS_'), catalog.HANDS.map(function (r) { return r.id; }));
+  // A new install: the date and the next event; seconds; two flicks for More Info, three to hide the hands.
+  localStorage.s = {};
+  var s = config.load();
+  assert.strictEqual(catalog.layoutText(s.layout), 'date,,,,event');
+  assert.strictEqual(config.options(s), 1 | 0 << shift('OPT_MORE_SHIFT') | 1 << shift('OPT_HIDE_SHIFT'));
+  // Each choice lands at its draw.h shift.
+  config.save(encodeURIComponent(JSON.stringify({ ring: 'local_numerals', hands: 'auto', bold: true,
+    more: 'off', hide: 'two_flicks' })));
+  var bits = config.options(config.load());
+  assert.strictEqual(bits >> shift('OPT_RING_SHIFT') & 3, 3);
+  assert.strictEqual(bits >> shift('OPT_HANDS_SHIFT') & 3, 3);
+  assert.strictEqual(bits >> shift('OPT_MORE_SHIFT') & 3, 2);
+  assert.strictEqual(bits >> shift('OPT_HIDE_SHIFT') & 3, 0);
+  assert.strictEqual(bits & shift('OPT_BOLD'), shift('OPT_BOLD'));
+  // Unknown values go back to the defaults (as do settings saved by older versions); one gesture, one action.
+  config.save(encodeURIComponent(JSON.stringify({ ring: 'sundial', hands: 'neon', more: 'swipe', hide: 'hold' })));
+  s = config.load();
+  assert.deepStrictEqual([s.ring, s.hands, s.more, s.hide], ['gmt', 'amber', 'two_flicks', 'three_flicks']);
+  config.save(encodeURIComponent(JSON.stringify({ more: 'three_flicks', hide: 'three_flicks' })));
+  assert.strictEqual(config.load().hide, 'off');
   localStorage.s = {};
 });
 
@@ -170,7 +149,7 @@ test('catalog: what each layout fetches, and what fits where', function () {
   catalog.COMPS.forEach(function (comp) { assert.ok(c.indexOf('"' + comp.id + '"') >= 0, comp.id); });
   // Each has wordings for the preview, longest first, at rest and on a tap, and the card's two lines if it fits there.
   catalog.COMPS.forEach(function (comp) {
-    ['rest', 'tapped'].forEach(function (m) {
+    ['rest', 'more'].forEach(function (m) {
       assert.ok(comp[m].length > 0, comp.id + ' ' + m);
       comp[m].forEach(function (t, i) { assert.ok(!i || t.length <= comp[m][i - 1].length, comp.id + ': ' + t); });
       if (comp.card) assert.strictEqual(comp.card[m].length, 2, comp.id);

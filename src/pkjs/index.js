@@ -1,7 +1,7 @@
 // Phone side of Pilot Briefing GMT (PebbleKit JS): fetches the local weather (Open-Meteo, no key) and an
 // airport's METAR and TAF (aviationweather.gov Data API, no key), turns them into the face's pill
-// schedules (pills.js, ported from the iPhone app) and sends them. Sent on start and whenever the face
-// asks (REFRESH: every 30 minutes, on a tap, on reconnect). README.md lists every message key.
+// schedules (pills.js) and sends them. Sent on start and whenever the face asks (REFRESH: every 30
+// minutes, with More Info, on reconnect). README.md lists every message key.
 var pills = require('./pills');
 var config = require('./config');
 var demo = require('./demo');
@@ -41,7 +41,6 @@ function unix(local, offset) {
 }
 
 function weatherURL(lat, lon, fahrenheit) {
-  // The fields WeatherService.fetch asks for (hybridHRBridge/Services/WeatherService.swift).
   return 'https://api.open-meteo.com/v1/forecast?latitude=' + (Math.round(lat * 100) / 100) +
     '&longitude=' + (Math.round(lon * 100) / 100) +
     '&current=temperature_2m,weather_code&daily=temperature_2m_max,temperature_2m_min,' +
@@ -51,7 +50,7 @@ function weatherURL(lat, lon, fahrenheit) {
 
 function weatherPills(w, msg, s) {
   var now = Date.now() / 1000, off = w.utc_offset_seconds || 0;
-  // Hidden two to four hours after the fetch, as AppModel+FacePills does.
+  // Hidden two to four hours after the fetch.
   var step = 7200, until = Math.floor(now / step) * step + 2 * step;
   var temp = Math.round(w.current.temperature_2m) + '°';
   msg.TEMP = pills.encode(pills.temperature(temp, pills.watchText(w.current.weather_code), until));

@@ -1,5 +1,4 @@
-// Sample data for screenshots and the emulator, like the Hybrid's emulator shots
-// (docs/face-weather-pills-emulator.png): rain starting soon, an MVFR report turning IFR, two events.
+// Sample data for screenshots and the emulator: rain starting soon, an MVFR report turning IFR, two events.
 var pills = require('./pills');
 
 // A December day's sunrise (07:53) and sunset (16:19), today and tomorrow, in the phone's zone.

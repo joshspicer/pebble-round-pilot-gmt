@@ -20,7 +20,7 @@ var STYLE = [
   'color:#bbb;background:#000;border-radius:999px;white-space:nowrap;overflow:hidden;cursor:pointer;',
   'font-family:-apple-system,system-ui,sans-serif;transition:color .2s,border-color .2s}',
   '.fit{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
-  '#face.tapped .spot{color:#fff;border-color:#aaa}#face.tapped .num{color:#3fa9f5}',
+  '#face.more .spot{color:#fff;border-color:#aaa}#face.more .num{color:#3fa9f5}',
   '#mode{display:flex;width:fit-content;margin:0 auto 14px;background:var(--card);border-radius:9px;padding:2px}',
   '#mode button{font:600 13px -apple-system,sans-serif;border:0;background:none;color:var(--muted);',
   'padding:6px 14px;border-radius:7px}#mode button.on{background:var(--accent);color:#fff}',
@@ -30,7 +30,7 @@ var STYLE = [
   '.num{position:absolute;color:#1f6f9f;transform:translate(-50%,-50%);font-family:-apple-system,sans-serif}',
   '.num.dot{width:2px;height:2px;border-radius:50%;background:#1f6f9f}.num.gmt{color:#00aaff}',
   '.num.local{color:#aa5500}.num.tick{background:#aa5500;border-radius:1px}',
-  '#face.tapped .num.local{color:#ffaa00}#face.tapped .num.tick{background:#ffaa00}',
+  '#face.more .num.local{color:#ffaa00}#face.more .num.tick{background:#ffaa00}',
   '.hand{position:absolute;left:50%;top:50%;transform-origin:0 50%;border-radius:4px;pointer-events:none;',
   'box-shadow:0 0 0 2px #000}.hand.dot{border-radius:50%;margin:0;transform:none}',
   '.group{background:var(--card);border-radius:12px;overflow:hidden}.group+.group{margin-top:12px}',
@@ -227,13 +227,13 @@ function pageScript(CAT, S) {
     var s = spot(selected), list = document.getElementById('picker');
     document.getElementById('picking').textContent = s.name + ' shows';
     list.innerHTML = '';
-    var options = [{ id: '', name: 'Nothing', tap: 'Leave this spot empty' }];
+    var options = [{ id: '', name: 'Nothing', info: 'Leave this spot empty' }];
     CAT.COMPS.forEach(function (c) { if (s.card ? c.card : true) options.push(c); });
     options.forEach(function (c) {
       var row = el('button', 'row'), text = el('div', 'text'), chip;
       row.appendChild(el('div', 'check', layout[selected] === c.id ? '✓' : ''));
       text.appendChild(el('div', '', c.name));
-      text.appendChild(el('div', 'sub', c.id ? 'More Info: ' + c.tap : c.tap));
+      text.appendChild(el('div', 'sub', c.id ? 'More Info: ' + c.info : c.info));
       var also = c.id ? elsewhere(c.id) : [];
       if (also.length) text.appendChild(el('div', 'sub also', 'Also in the ' + also.join(' and the ')));
       row.appendChild(text);
@@ -332,7 +332,7 @@ function html(settings, catalog) {
     '<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">' +
     '<meta name="color-scheme" content="light dark"><title>Pilot Briefing GMT</title><style>' + STYLE +
     '</style></head><body><h1>Pilot Briefing GMT</h1>' +
-    '<div id="mode"><button data-mode="rest">At rest</button><button data-mode="tapped">More Info</button>' +
+    '<div id="mode"><button data-mode="rest">At rest</button><button data-mode="more">More Info</button>' +
     '</div><div id="face"></div><p class="hint">Tap a spot on the face to choose what it shows.</p>' +
     '<h2 id="picking"></h2><div class="group" id="picker"></div>' +
     '<button id="restore" class="link">Restore the default layout</button>' +

@@ -5,43 +5,33 @@ var catalog = require('./catalog');
 var page = require('./settings_page');
 
 var KEY = 'pilot-briefing-gmt-settings';
-var DEFAULTS = { airport: 'KPAE', fahrenheit: true, seconds: true, icons: false, ring: 'gmt', hands: 'amber', bold: false, more: 'swipe',
-  hide: 'double_tap', demo: false };
+var DEFAULTS = { airport: 'KPAE', fahrenheit: true, seconds: true, bold: false, icons: false, ring: 'gmt',
+  hands: 'amber', more: 'two_flicks', hide: 'three_flicks', demo: false };
+var SWITCHES = ['fahrenheit', 'seconds', 'bold', 'icons', 'demo'];
+// The settings picked from a catalogue list, and where the watch's OPTIONS (src/c/draw.h) holds each one's
+// index in it; the switches are bits of their own.
+var CHOICES = { ring: [catalog.RINGS, 3], more: [catalog.GESTURES, 5], hide: [catalog.GESTURES, 7],
+  hands: [catalog.HANDS, 9] };
 var OPT = { seconds: 1, bold: 2, icons: 4 };
-// The watch's OPT_ bits (src/c/draw.h); the ring's style and each action's gesture go in as their index in
-// the catalog's lists, at OPT_RING_SHIFT and the actions' shifts.
-var RING_SHIFT = 3, HANDS_SHIFT = 11, SHIFT = { more: 5, hide: 8 };
 
-// Before spots (1.2.0), each complication had an on/off switch in a fixed place, all on unless turned off:
-// settings saved then carry over as that layout. Up to 1.3.0 More Info came on a wrist flick (`flick`), up
-// to 1.11.0 on a tap (`tap`), which a swipe takes over now.
-var OLD = { top: ['date', 'date'], wide: ['airport_on', 'airport'], left: ['rain', 'rain'], right: ['temp', 'temp'],
-  card: ['card', 'event'] };
+function index(list, id) { return list.map(function (r) { return r.id; }).indexOf(id); }
 
-function migrated(s) {
-  if ('flick' in s) { s.tap = s.flick; delete s.flick; }
-  if ('tap' in s) { s.more = s.tap ? 'swipe' : 'off'; delete s.tap; }
-  if ('gmtHour' in s) { s.ring = s.gmtHour ? 'gmt_hour' : 'gmt'; delete s.gmtHour; } // 1.6.0's switch
-  if (s.layout || !s.saved) return s;
-  s.layout = {};
-  catalog.SPOTS.forEach(function (spot) {
-    var key = OLD[spot.id][0];
-    s.layout[spot.id] = s[key] === false ? '' : OLD[spot.id][1];
-    delete s[key];
-  });
+// Anything unknown goes back to its default, and one gesture does one thing.
+function checked(s) {
+  for (var k in DEFAULTS) if (s[k] === undefined) s[k] = DEFAULTS[k];
+  for (var c in CHOICES) if (index(CHOICES[c][0], s[c]) < 0) s[c] = DEFAULTS[c];
+  if (s.hide === s.more && s.hide !== 'off') s.hide = 'off';
+  s.layout = catalog.normalized(s.layout);
   return s;
 }
 
 function load() {
   var s = {};
   try { s = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { s = {}; }
-  s = migrated(s);
-  for (var k in DEFAULTS) if (s[k] === undefined) s[k] = DEFAULTS[k];
-  s.layout = catalog.normalized(s.layout);
-  return s;
+  return checked(s);
 }
 
-// ICAO identifiers are 4 letters or digits; a 3-letter US one gets the K (AviationWeather.normalized).
+// ICAO identifiers are 4 letters or digits; a 3-letter US one gets the K.
 function normalized(airport) {
   var id = String(airport || '').trim().toUpperCase();
   if (!/^[A-Z0-9]*$/.test(id)) return '';
@@ -53,30 +43,20 @@ function save(response) {
   if (!response) return false;
   var v;
   try { v = JSON.parse(decodeURIComponent(response)); } catch (e) { return false; }
-  var s = load();
-  s.airport = normalized(v.airport);
-  ['fahrenheit', 'seconds', 'bold', 'icons', 'demo'].forEach(function (k) { s[k] = !!v[k]; });
-  s.hands = index(catalog.HANDS, v.hands) >= 0 ? v.hands : DEFAULTS.hands;
-  s.layout = catalog.normalized(v.layout || {});
-  s.ring = index(catalog.RINGS, v.ring) >= 0 ? v.ring : DEFAULTS.ring;
-  catalog.ACTIONS.forEach(function (a) {
-    s[a.id] = index(catalog.GESTURES, v[a.id]) >= 0 ? v[a.id] : DEFAULTS[a.id];
-  });
-  if (s.hide === s.more) s.hide = 'off'; // one gesture, one action
+  var s = { airport: normalized(v.airport), layout: v.layout || {} };
+  SWITCHES.forEach(function (k) { s[k] = !!v[k]; });
+  for (var c in CHOICES) s[c] = v[c];
+  s = checked(s);
   s.saved = true;
   localStorage.setItem(KEY, JSON.stringify(s));
   return true;
 }
 
-function index(list, id) { return list.map(function (r) { return r.id; }).indexOf(id); }
-
 // The watch's OPTIONS bitmask.
 function options(s) {
   var bits = 0;
   for (var k in OPT) if (s[k]) bits |= OPT[k];
-  bits |= Math.max(0, index(catalog.RINGS, s.ring)) << RING_SHIFT;
-  bits |= Math.max(0, index(catalog.HANDS, s.hands)) << HANDS_SHIFT;
-  for (var a in SHIFT) bits |= Math.max(0, index(catalog.GESTURES, s[a])) << SHIFT[a];
+  for (var c in CHOICES) bits |= Math.max(0, index(CHOICES[c][0], s[c])) << CHOICES[c][1];
   return bits;
 }
 
