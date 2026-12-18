@@ -34,7 +34,7 @@ static TimeUnits s_unit;
 // has sent one, the face's original layout.
 static void read_layout(void) {
   const char *s = data_text(SLOT_LAYOUT);
-  if (!s[0]) s = "date,airport,rain,temp,event";
+  if (!s[0]) s = "date,,,,event"; // catalog.js DEFAULT_LAYOUT
   for (int i = 0; i < SPOT_COUNT; i++) {
     const char *end = strchr(s, ',');
     size_t len = end ? (size_t)(end - s) : strlen(s);

@@ -1,11 +1,11 @@
 # Pilot Briefing GMT for Pebble Round 2
 
 A Pebble take on the At a Glance face from [hybrid-hr-bridge](https://github.com/joshspicer/hybrid-hr-bridge) (`apps/ataglance`, for the Skagen Gen 6 Hybrid), rebuilt for **Pebble Round 2**: SDK platform `gabbro`,
-a 260 × 260 round screen with 64 colours ([hardware information][hw]). By default it has the Hybrid's rows,
-except that the UTC-hour pill is now a GMT hand: the date pill, the airport pill (METAR category, ceiling,
-wind, and the TAF's next category change), rain and temperature pills either side of the hub, the
-next-event card (sunrise or sunset when there's no event left today), and status icons. Every spot can
-show something else: pick from the face's settings page.
+a 260 × 260 round screen with 64 colours ([hardware information][hw]). It starts simple: the date pill and the
+next-event card (sunrise or sunset when there's no event left today), with the second hand. The settings
+page fills the other spots from the Hybrid's rows (the airport pill with METAR category, ceiling, wind and
+the TAF's next category change; rain and temperature either side of the hub) and more, and turns on the
+status icons. The Hybrid's UTC-hour pill is a GMT hand here.
 
 | Main | More Info (a tap) | An event 13 minutes away, data gone stale | Your own layout | Everything turned off |
 |---|---|---|---|---|

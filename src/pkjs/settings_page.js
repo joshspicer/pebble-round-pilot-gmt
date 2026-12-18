@@ -228,7 +228,7 @@ function html(settings, catalog) {
     '<div id="mode"><button data-mode="rest">At rest</button><button data-mode="tapped">More Info</button>' +
     '</div><div id="face"></div><p class="hint">Tap a spot on the face to choose what it shows.</p>' +
     '<h2 id="picking"></h2><div class="group" id="picker"></div>' +
-    '<button id="restore" class="link">Restore the original layout</button>' +
+    '<button id="restore" class="link">Restore the default layout</button>' +
     '<h2>Watch</h2><div class="group">' +
     toggle('seconds', 'Second hand', 'Off saves battery: the face redraws once a minute') +
     toggle('tap', 'More Info on a tap', 'Tap the lit screen: it brightens and shows more for a minute') +

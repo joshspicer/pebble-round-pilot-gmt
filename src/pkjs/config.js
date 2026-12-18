@@ -5,22 +5,23 @@ var catalog = require('./catalog');
 var page = require('./settings_page');
 
 var KEY = 'pilot-briefing-gmt-settings';
-var DEFAULTS = { airport: 'KPAE', fahrenheit: true, seconds: true, tap: true, icons: true, demo: false };
+var DEFAULTS = { airport: 'KPAE', fahrenheit: true, seconds: true, tap: true, icons: false, demo: false };
 var OPT = { seconds: 1, tap: 2, icons: 4 }; // the watch's OPT_ bits (src/c/draw.h)
 
-// Before spots, each complication had an on/off switch in its fixed place (1.2.0): carry those over.
-// Up to 1.3.0 More Info came on a wrist flick (`flick`); it's a tap now.
+// Before spots (1.2.0), each complication had an on/off switch in a fixed place, all on unless turned off:
+// settings saved then carry over as that layout. Up to 1.3.0 More Info came on a wrist flick (`flick`).
+var OLD = { top: ['date', 'date'], wide: ['airport_on', 'airport'], left: ['rain', 'rain'], right: ['temp', 'temp'],
+  card: ['card', 'event'] };
+
 function migrated(s) {
   if ('flick' in s) { s.tap = s.flick; delete s.flick; }
-  if (s.layout) return s;
-  var old = { top: 'date', wide: 'airport_on', left: 'rain', right: 'temp', card: 'card' };
-  var layout = {};
+  if (s.layout || !s.saved) return s;
+  s.layout = {};
   catalog.SPOTS.forEach(function (spot) {
-    var on = s[old[spot.id]];
-    layout[spot.id] = on === false ? '' : catalog.DEFAULT_LAYOUT[spot.id];
-    delete s[old[spot.id]];
+    var key = OLD[spot.id][0];
+    s.layout[spot.id] = s[key] === false ? '' : OLD[spot.id][1];
+    delete s[key];
   });
-  s.layout = layout;
   return s;
 }
 

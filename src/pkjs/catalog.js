@@ -37,7 +37,8 @@ var COMPS = [
     rest: ['4,210 STEPS', '4,210'], tapped: ['3.4 KM \u00b7 210 KCAL', '3.4 KM'] }
 ];
 
-var DEFAULT_LAYOUT = { top: 'date', wide: 'airport', left: 'rain', right: 'temp', card: 'event' };
+// A new install starts simple: the date and the next event; the settings page adds the rest.
+var DEFAULT_LAYOUT = { top: 'date', wide: '', left: '', right: '', card: 'event' };
 
 function comp(id) {
   for (var i = 0; i < COMPS.length; i++) if (COMPS[i].id === id) return COMPS[i];

@@ -102,7 +102,7 @@ test('settings page round trip', function () {
   config.save(encodeURIComponent(JSON.stringify({ seconds: true, tap: true, icons: true })));
   s = config.load();
   assert.strictEqual(config.options(s), 7);
-  assert.strictEqual(catalog.layoutText(s.layout), 'date,airport,rain,temp,event'); // no layout: the defaults
+  assert.strictEqual(catalog.layoutText(s.layout), 'date,,,,event'); // no layout: the defaults
 });
 
 test('settings from before spots carry over', function () {
@@ -112,6 +112,11 @@ test('settings from before spots carry over', function () {
   assert.strictEqual(catalog.layoutText(s.layout), 'date,,rain,,event');
   assert.strictEqual(s.icons, false);
   assert.strictEqual(s.airport, 'KBFI');
+  localStorage.s = { 'pilot-briefing-gmt-settings': JSON.stringify({ airport: 'KBFI', saved: true }) };
+  assert.strictEqual(catalog.layoutText(config.load().layout), 'date,airport,rain,temp,event'); // all were on
+  localStorage.s = {}; // a new install: the date and the next event, seconds on, icons off
+  assert.strictEqual(catalog.layoutText(config.load().layout), 'date,,,,event');
+  assert.strictEqual(config.options(config.load()), 1 | 2);
   localStorage.s = { 'pilot-briefing-gmt-settings': JSON.stringify({ layout: {}, flick: false }) };
   assert.strictEqual(config.load().tap, false); // 1.3.0's flick switch is the tap switch now
   assert.ok(!('flick' in config.load()));
