@@ -30,6 +30,14 @@ static const GRect kSpots[SPOT_COUNT] = {
   [SPOT_RIGHT] = {{144, 117}, {94, PILL_H}},
   [SPOT_CARD] = {{42, 162}, {176, 50}},
 };
+// When the spots a spot leans on are all empty, it settles into the room they leave (catalog.js `settles`):
+// the top pill drops into the wide pill's row and may grow to its width, and with no side pills the card
+// rises to mirror it about the hub (both centres 48 px from it).
+typedef struct { Spot spot; Spot empty[2]; GRect box; } Settle;
+static const Settle kSettle[] = {
+  { SPOT_TOP, { SPOT_WIDE, SPOT_WIDE }, {{36, 69}, {188, PILL_H}} },
+  { SPOT_CARD, { SPOT_LEFT, SPOT_RIGHT }, {{42, 153}, {176, 50}} },
+};
 #define ICON_Y 222
 #define SOON (15 * 60)      // the card turns amber this close to its event
 
@@ -41,21 +49,32 @@ static void outline(GContext *ctx, GRect r, int radius, GColor c) {
   graphics_draw_round_rect(ctx, r, radius);
 }
 
-// Text room in a pill: the wide and top pills keep PAD each side, the side pills only END_ROOM.
-static int room(Spot s) {
-  if (s == SPOT_TOP) return TOP_MAX_W - 2 * PAD - 8;
-  return kSpots[s].size.w - 2 * (s == SPOT_WIDE ? PAD : END_ROOM);
+// Where spot s goes in this layout. It moves with what's configured, not with what has data, so a pill
+// doesn't jump when its data comes and goes.
+static GRect spot_box(Spot s, const FaceState *st) {
+  for (size_t i = 0; i < ARRAY_LENGTH(kSettle); i++) {
+    const Settle *k = &kSettle[i];
+    if (k->spot == s && !st->layout[k->empty[0]] && !st->layout[k->empty[1]]) return k->box;
+  }
+  return kSpots[s];
+}
+
+// Text room in a pill: the wide and top pills keep PAD each side (the top pill's ends a little more), the
+// side pills only END_ROOM.
+static int room(Spot s, GRect box) {
+  if (s == SPOT_TOP) return box.size.w - 2 * PAD - 8;
+  return box.size.w - 2 * (s == SPOT_WIDE ? PAD : END_ROOM);
 }
 
 // One pill: its complication fitted to the spot, drawn in an outline. The top pill is sized to what it holds.
 static void pill(GContext *ctx, Spot s, const FaceState *st, const Palette *pal) {
   Piece p;
-  if (!comp_piece(st->layout[s], st, room(s), &p)) return;
-  GRect r = kSpots[s];
+  GRect r = spot_box(s, st);
+  if (!comp_piece(st->layout[s], st, room(s, r), &p)) return;
   if (s == SPOT_TOP) {
     int w = piece_width(&p) + 2 * PAD + 8;
-    w = w < TOP_MIN_W ? TOP_MIN_W : w > TOP_MAX_W ? TOP_MAX_W : w;
-    r = GRect(PBL_DISPLAY_WIDTH / 2 - w / 2, TOP_Y, w, PILL_H);
+    w = w < TOP_MIN_W ? TOP_MIN_W : w > r.size.w ? r.size.w : w;
+    r = GRect(PBL_DISPLAY_WIDTH / 2 - w / 2, r.origin.y, w, PILL_H);
   }
   outline(ctx, r, PILL_H / 2, pal->outline);
   piece_draw(ctx, &p, r, pal);
@@ -66,7 +85,7 @@ static void pill(GContext *ctx, Spot s, const FaceState *st, const Palette *pal)
 static void card(GContext *ctx, const FaceState *st, const Palette *pal) {
   Event e;
   if (!data_event(st->now, st->more ? 1 : 0, &e)) return;
-  GRect r = kSpots[SPOT_CARD];
+  GRect r = spot_box(SPOT_CARD, st);
   char when[32], clock[8];
   text_clock(e.start, clock, sizeof(clock));
   struct tm now = *localtime(&st->now);

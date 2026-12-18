@@ -140,7 +140,15 @@ test('catalog: what each layout fetches, and what fits where', function () {
       if (comp.card) assert.strictEqual(comp.card[m].length, 2, comp.id);
     });
   });
-  catalog.SPOTS.forEach(function (spot) { assert.strictEqual(spot.box.length, 4, spot.id); });
+  // The preview's boxes are the watch's (src/c/draw.c kSpots and kSettle).
+  var draw = require('fs').readFileSync(__dirname + '/../src/c/draw.c', 'utf8');
+  var inC = function (b) {
+    return draw.indexOf('{{' + b[0] + ', ' + b[1] + '}, {' + b[2] + ', ' + (b[3] === 26 ? 'PILL_H' : b[3]) + '}}') >= 0;
+  };
+  catalog.SPOTS.forEach(function (spot) {
+    if (!spot.grows) assert.ok(inC(spot.box), spot.id);
+    if (spot.settles) assert.ok(inC(spot.settles.box), spot.id + ' settles');
+  });
 });
 
 test('settings page: a data URL whose script runs', function () {

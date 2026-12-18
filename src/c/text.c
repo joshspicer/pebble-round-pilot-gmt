@@ -20,9 +20,10 @@ int text_w(const char *s, GFont f) {
 }
 
 // The box that centres a line of f vertically in r. Gothic glyphs sit low in their line box, so it's
-// lifted: 5 px for Gothic 18 (line 18), 6 for Gothic 24 (line 24), measured in the emulator.
+// lifted: 4 px for Gothic 18 (line 18), which centres capitals in a pill (7 px above, 8 below, measured
+// from emulator screenshots), and 6 for Gothic 24 (line 24).
 static GRect line_box(GRect r, GFont f) {
-  int line_h = f == s_title ? 24 : 18, lift = f == s_title ? 6 : 5;
+  int line_h = f == s_title ? 24 : 18, lift = f == s_title ? 6 : 4;
   return GRect(r.origin.x, r.origin.y + (r.size.h - line_h) / 2 - lift, r.size.w, line_h + 4);
 }
 

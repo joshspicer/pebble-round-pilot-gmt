@@ -51,6 +51,9 @@ has 64 colours, so:
 The face has five **spots**: the top pill (sized to its content), the wide pill, the left and right pills
 beside the hub, and the card. A **complication** is a kind of data that goes in a spot. Each has a resting
 view and a More Info view, and fits itself to its spot's width, falling back to shorter wordings.
+Spots use the room that empty ones leave: with no wide pill, the top pill drops into its row and may grow
+to its width; with no side pills, the card rises to mirror it about the hub. They move with the layout, not
+with what has data, so nothing jumps when data comes and goes.
 
 | Complication | At rest | More Info | Spots |
 |---|---|---|---|

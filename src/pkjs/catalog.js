@@ -1,14 +1,18 @@
 // The face's spots and the complications that can go in them: the settings page, the phone's fetching and
 // the watch (src/c/comps.h, which knows the same ids) all work from this list. Adding a complication: an
 // entry here and a case in comps.c.
-// box: where each spot is on the 260 x 260 watch, [x, y, w, h] (src/c/draw.c kSpots); grows: the least and
-// most width of a spot sized to what it shows, centred.
+// box: where each spot is on the 260 x 260 watch, [x, y, w, h] (src/c/draw.c kSpots). grows: the least width
+// of a spot sized to what it shows, centred (its box gives the most). settles: the box it moves to when the
+// spots in `when` are all empty, to use the room they leave (draw.c kSettle). pad: the text's margin each
+// side (draw.c room).
 var SPOTS = [
-  { id: 'top', name: 'Top pill', box: [55, 35, 150, 26], grows: [82, 150] },
-  { id: 'wide', name: 'Wide pill', box: [36, 69, 188, 26] },
-  { id: 'left', name: 'Left pill', box: [22, 117, 94, 26] },
-  { id: 'right', name: 'Right pill', box: [144, 117, 94, 26] },
-  { id: 'card', name: 'Card', box: [42, 162, 176, 50], card: true }
+  { id: 'top', name: 'Top pill', box: [55, 35, 150, 26], grows: 82, pad: 11,
+    settles: { when: ['wide'], box: [36, 69, 188, 26] } },
+  { id: 'wide', name: 'Wide pill', box: [36, 69, 188, 26], pad: 7 },
+  { id: 'left', name: 'Left pill', box: [22, 117, 94, 26], pad: 5 },
+  { id: 'right', name: 'Right pill', box: [144, 117, 94, 26], pad: 5 },
+  { id: 'card', name: 'Card', box: [42, 162, 176, 50], pad: 7, card: true,
+    settles: { when: ['left', 'right'], box: [42, 153, 176, 50] } }
 ];
 
 // For the settings page's preview, the wordings the watch falls back through as room runs out (src/c/comps.c),
@@ -38,6 +42,10 @@ var COMPS = [
 ];
 
 // A new install starts simple: the date and the next event; the settings page adds the rest.
+// The watch's pill text (Gothic 18 bold) is this wide for this sample, measured in the emulator: the
+// preview sizes its own font to match, so what fits there fits on the watch. The card's title is Gothic 24.
+var TEXT = { sample: 'RAIN 1h 40m', width: 81, title: 24 / 18 };
+
 var DEFAULT_LAYOUT = { top: 'date', wide: '', left: '', right: '', card: 'event' };
 
 function comp(id) {
@@ -78,5 +86,5 @@ function needs(layout) {
   return out;
 }
 
-module.exports = { SPOTS: SPOTS, COMPS: COMPS, DEFAULT_LAYOUT: DEFAULT_LAYOUT, comp: comp, fits: fits,
+module.exports = { SPOTS: SPOTS, COMPS: COMPS, TEXT: TEXT, DEFAULT_LAYOUT: DEFAULT_LAYOUT, comp: comp, fits: fits,
   normalized: normalized, layoutText: layoutText, needs: needs };

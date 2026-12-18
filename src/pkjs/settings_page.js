@@ -87,13 +87,37 @@ function pageScript(CAT, S) {
       .map(function (s) { return s.name.toLowerCase(); });
   }
 
+  function overlaps(a, b) { return a[0] < b[0] + b[2] && b[0] < a[0] + a[2] && a[1] < b[1] + b[3] && b[1] < a[1] + a[3]; }
+
+  // The page's font size that draws text as wide as the watch does (catalog.js TEXT), at scale k. Measured at
+  // about that size and refined once: system fonts change their cut with size, so widths don't scale.
+  function textPx(k) {
+    var probe = el('span', '', CAT.TEXT.sample), want = CAT.TEXT.width * k, px = 12 * k;
+    probe.style.cssText = 'position:absolute;visibility:hidden;white-space:nowrap';
+    face.appendChild(probe);
+    for (var i = 0; i < 2; i++) {
+      probe.style.fontSize = px + 'px';
+      px *= want / probe.getBoundingClientRect().width;
+    }
+    face.removeChild(probe);
+    return px;
+  }
+
+  // Where a spot goes in this layout: its box, or where it settles when the spots it leans on are empty.
+  function box(s) {
+    var settled = s.settles && s.settles.when.every(function (id) { return !layout[id]; });
+    return settled ? s.settles.box : s.box;
+  }
+
   function isDefault() {
     return CAT.SPOTS.every(function (s) { return layout[s.id] === CAT.DEFAULT_LAYOUT[s.id]; });
   }
 
   // Show the first of `alts` that fits `box`, as the watch does (comps.c text_piece); the last is cut with "…".
-  function fit(box, alts) {
+  // `size` sets the line's own font size. Whether one fitted.
+  function fit(box, alts, size) {
     var span = el('span', 'fit');
+    if (size) span.style.fontSize = size + 'px';
     box.appendChild(span);
     var range = document.createRange(), cs = getComputedStyle(box);
     for (var i = 0; i < alts.length; i++) {
@@ -101,8 +125,9 @@ function pageScript(CAT, S) {
       // The text's exact width against the room inside the box (scrollWidth rounds, and the box clips).
       range.selectNodeContents(span);
       var room = box.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
-      if (range.getBoundingClientRect().width <= room + 0.5) return;
+      if (range.getBoundingClientRect().width <= room + 0.5) return true;
     }
+    return false;
   }
 
   function drawFace() {
@@ -120,19 +145,30 @@ function pageScript(CAT, S) {
       n.style.fontSize = 10 * k + 'px';
       face.appendChild(n);
     }
+    var px = textPx(k), at = {};
+    CAT.SPOTS.forEach(function (s) { at[s.id] = box(s); });
+    // An empty spot whose room another has settled into offers its "+" where that one came from.
+    CAT.SPOTS.forEach(function (e) {
+      if (layout[e.id]) return;
+      CAT.SPOTS.forEach(function (s) {
+        if (s.settles && at[s.id] === s.settles.box && overlaps(at[s.id], at[e.id])) {
+          at[e.id] = s.grows ? [130 - s.grows / 2, s.box[1], s.grows, s.box[3]] : s.box;
+        }
+      });
+    });
     CAT.SPOTS.forEach(function (s) {
-      var b = s.box, c = comp(layout[s.id]), d = el('div', 'spot' + (s.card ? ' card' : ''));
+      var b = at[s.id], c = comp(layout[s.id]), d = el('div', 'spot' + (s.card ? ' card' : ''));
       if (s.id === selected) d.className += ' sel';
       if (!c) d.className += ' empty';
       d.style.top = b[1] * k + 'px';
       d.style.height = b[3] * k + 'px';
-      d.style.fontSize = (s.card ? 13 : 12) * k + 'px';
-      d.style.padding = '0 ' + 8 * k + 'px';
-      if (s.grows) { // sized to what it shows, between its least and most width (draw.c)
+      d.style.fontSize = px + 'px';
+      d.style.padding = '0 ' + Math.max(0, s.pad * k - 2) + 'px'; // less the 2 px border
+      if (s.grows && c) { // sized to what it shows, between its least and most width (draw.c)
         d.style.left = '50%';
         d.style.transform = 'translateX(-50%)';
-        d.style.minWidth = s.grows[0] * k + 'px';
-        d.style.maxWidth = s.grows[1] * k + 'px';
+        d.style.minWidth = s.grows * k + 'px';
+        d.style.maxWidth = b[2] * k + 'px';
       } else {
         d.style.left = b[0] * k + 'px';
         d.style.width = b[2] * k + 'px';
@@ -140,8 +176,12 @@ function pageScript(CAT, S) {
       d.onclick = function () { selected = s.id; render(); };
       face.appendChild(d);
       if (!c) fit(d, ['+']);
-      else if (s.card) words(c.card[mode]).forEach(function (line) { fit(d, [line]); });
-      else fit(d, words(c[mode]));
+      else if (s.card) {
+        var lines = words(c.card[mode]);
+        fit(d, [lines[0]]);
+        // The title in the larger font, else the smaller, as the watch does (draw.c card).
+        if (!fit(d, [lines[1]], px * CAT.TEXT.title)) { d.removeChild(d.lastChild); fit(d, [lines[1]], px); }
+      } else fit(d, words(c[mode]));
     });
     // Hands at 10:08, as watch photos show them; they let taps through to the spots.
     [[304, 64, 7, '#ffaa00'], [48, 104, 7, '#ffaa00'], [GMT_ANGLE, 106, 3, '#00aaff']].forEach(function (hd) {
@@ -227,7 +267,7 @@ function toggle(id, label, sub) {
 }
 
 function html(settings, catalog) {
-  var cat = { SPOTS: catalog.SPOTS, COMPS: catalog.COMPS, DEFAULT_LAYOUT: catalog.DEFAULT_LAYOUT };
+  var cat = { SPOTS: catalog.SPOTS, COMPS: catalog.COMPS, TEXT: catalog.TEXT, DEFAULT_LAYOUT: catalog.DEFAULT_LAYOUT };
   return '<!DOCTYPE html><html><head><meta charset="utf-8">' +
     '<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">' +
     '<meta name="color-scheme" content="light dark"><title>Pilot Briefing GMT</title><style>' + STYLE +
