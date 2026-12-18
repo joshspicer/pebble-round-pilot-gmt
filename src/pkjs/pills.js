@@ -1,0 +1,205 @@
+// The At a Glance pills as schedules, ported from the iPhone app so the Pebble face reads the same:
+//   hybridHRBridge/Services/FacePills.swift        airport, airportMore, temperature, rain, countdown
+//   hybridHRBridge/Services/AviationWeather.swift  METAR fields, ceilingText, flight category
+//   hybridHRBridge/Services/AviationForecast.swift TAF trend
+//   hybridHRBridge/Services/Runways.swift          windText
+//   hybridHRBridge/Services/WeatherService.swift   rainWindows, watchText
+// A schedule is [[unix seconds, text], …] in time order; the face shows the last entry whose time has come.
+// Pure functions (no Pebble APIs), so tests/pills.test.js runs them in node.
+
+var REPORT_MAX_AGE = 3300; // an airport report older than this reads "KPAE -" (METARs come hourly)
+var HORIZON = 6 * 3600;    // a TAF change counts if it starts within this (AviationForecast.horizon)
+
+function pad(n, w) { var s = String(Math.abs(n)); while (s.length < w) s = '0' + s; return s; }
+
+// Lowest BKN/OVC/OVX layer of a METAR's or TAF period's clouds.
+function ceilingLayer(m) {
+  var best = null;
+  (m.clouds || []).forEach(function (c) {
+    if (['BKN', 'OVC', 'OVX'].indexOf(c.cover) >= 0 && typeof c.base === 'number' && (!best || c.base < best.base)) best = c;
+  });
+  return best;
+}
+
+// visib: a number, or "10+" / "6+".
+function visibility(m) {
+  if (typeof m.visib === 'number') return m.visib;
+  var v = parseFloat(String(m.visib || '').replace('+', ''));
+  return isNaN(v) ? null : v;
+}
+
+// LIFR ceiling < 500 ft or visibility < 1 SM; IFR < 1000 / < 3; MVFR ≤ 3000 / ≤ 5; else VFR.
+function flightCategory(ceiling, vis) {
+  var c = ceiling === null || ceiling === undefined ? Infinity : ceiling, v = vis === null ? 10 : vis;
+  if (c < 500 || v < 1) return 'LIFR';
+  if (c < 1000 || v < 3) return 'IFR';
+  if (c <= 3000 || v <= 5) return 'MVFR';
+  return 'VFR';
+}
+
+function visibilityText(miles) {
+  if (miles < 0.25) return 'M1/4';
+  var quarters = miles < 3 ? Math.floor(miles * 4) : Math.floor(miles) * 4;
+  var whole = Math.floor(quarters / 4), part = ['', '1/4', '1/2', '3/4'][quarters % 4];
+  return whole === 0 ? part : part === '' ? String(whole) : whole + ' ' + part;
+}
+
+// One aviationweather.gov /api/data/metar JSON entry → the fields the pills need.
+function parseMetar(m) {
+  var layer = ceilingLayer(m), vis = visibility(m);
+  var ceiling = layer ? layer.base : null;
+  return {
+    airport: m.icaoId, observed: m.obsTime, category: m.fltCat || flightCategory(ceiling, vis),
+    windDirection: typeof m.wdir === 'number' ? m.wdir : null, windSpeed: typeof m.wspd === 'number' ? m.wspd : null,
+    windGust: typeof m.wgst === 'number' ? m.wgst : null, visibility: vis, ceiling: ceiling,
+    ceilingCover: layer ? layer.cover : null, altimeter: m.altim, temperature: m.temp, dewpoint: m.dewp,
+    lat: m.lat, lon: m.lon, trend: null
+  };
+}
+
+function ceilingText(r) {
+  if (r.ceiling !== null) return (r.ceilingCover === 'OVX' ? 'VV' : r.ceilingCover) + pad(Math.floor(r.ceiling / 100), 3);
+  if (r.category !== 'VFR' && r.visibility !== null && r.visibility <= 5) return visibilityText(r.visibility) + 'SM';
+  return '';
+}
+
+function windText(r) {
+  if (r.windSpeed === null) return '';
+  if (r.windSpeed === 0) return 'CALM';
+  var dir = r.windDirection === null ? 'VRB' : pad(r.windDirection, 3);
+  return dir + pad(r.windSpeed, 2) + (r.windGust ? 'G' + r.windGust : '');
+}
+
+// The TAF's first main-line (base, FM, BECMG) change to another category within the horizon.
+function trend(periods, current, now) {
+  var main = periods.filter(function (p) { return ['FM', 'BECMG', null, undefined].indexOf(p.fcstChange) >= 0; })
+    .map(function (p) {
+      var l = ceilingLayer(p);
+      return { at: p.timeFrom, category: flightCategory(l ? l.base : null, visibility(p)) };
+    })
+    .sort(function (a, b) { return a.at - b.at; });
+  for (var i = 0; i < main.length; i++) {
+    var c = main[i];
+    if (c.at > now && c.at <= now + HORIZON && c.category !== current) return c;
+  }
+  return null;
+}
+
+// "IFR 15Z", or "IFR 1530Z" off the hour.
+function trendText(t) {
+  var d = new Date(t.at * 1000), m = d.getUTCMinutes();
+  return t.category + ' ' + pad(d.getUTCHours(), 2) + (m ? pad(m, 2) : '') + 'Z';
+}
+
+// "MVFR · BKN029 · 18012 > IFR 03Z": everything; the watch measures and drops parts to fit
+// (src/c/draw.c fit_wx, the same order as FacePills.airportLine).
+function airportLine(category, ceiling, wind, trendStr) {
+  var base = [category, ceiling, wind].filter(function (s) { return s; }).join(' · ');
+  return trendStr ? base + ' > ' + trendStr : base;
+}
+
+function airport(r, id) {
+  if (!r) return [[0, 'NO DATA']];
+  var stale = r.observed + REPORT_MAX_AGE, out = [];
+  var line = function (t) { return airportLine(r.category, ceilingText(r), windText(r), t); };
+  if (r.trend && r.trend.at < stale) {
+    out.push([0, line(trendText(r.trend))]);
+    out.push([r.trend.at, line('')]);
+  } else {
+    out.push([0, line('')]);
+  }
+  out.push([stale, id + ' -']);
+  return out;
+}
+
+// More Info: "KPAE ^<observed> · A2994 · 05/M02". The watch writes the report's age for ^ ("KPAE 12m") and
+// greys the line once it's old, so the details stay readable with their age instead of turning into
+// "KPAE -" as FacePills.airportMore does.
+function airportMore(r, id) {
+  if (!r) return [];
+  var parts = [id + ' ^' + r.observed];
+  if (typeof r.altimeter === 'number') parts.push('A' + pad(Math.round(r.altimeter * 0.0295300 * 100), 4));
+  if (typeof r.temperature === 'number') {
+    var c = function (v) { var x = Math.round(v); return (x < 0 ? 'M' : '') + pad(x, 2); };
+    parts.push(c(r.temperature) + '/' + (typeof r.dewpoint === 'number' ? c(r.dewpoint) : ''));
+  }
+  return [[0, parts.join(' · ')]];
+}
+
+// "43° CLOUDY" (the watch drops the sky word if it doesn't fit), hidden at `until`.
+function temperature(temp, sky, until) { return [[0, sky ? temp + ' ' + sky : temp], [until, '']]; }
+
+// "RAIN @<start>" until a spell starts (the watch writes the clock time), then "RAIN ~<end>" while it
+// falls (the watch counts down to it: "RAIN 1h 40m"), "NO RAIN" after the last, hidden at `until`.
+// FacePills.rain schedules every countdown step for the Hybrid; this watch redraws anyway, so one entry
+// per spell does. spells: [{start, end (null: still falling at the forecast's end), snow}], unix seconds.
+function rain(spells, until) {
+  if (!spells) return [];
+  var out = [], from = 0;
+  for (var i = 0; i < spells.length; i++) {
+    var w = spells[i], word = w.snow ? 'SNOW' : 'RAIN';
+    if (w.start > from) out.push([from, word + ' @' + w.start]);
+    if (w.end === null || w.end === undefined) {
+      out.push([Math.max(w.start, from), word]);
+      return out.concat([[until, '']]);
+    }
+    out.push([Math.max(w.start, from), word + ' ~' + w.end]);
+    from = w.end;
+  }
+  out.push([from, 'NO RAIN']);
+  return out.filter(function (e) { return e[0] < until; }).concat([[until, '']]);
+}
+
+// Open-Meteo minutely_15 slots [{start, mm, snowCm}] → up to `limit` spells (WeatherService.rainWindows).
+function rainWindows(slots, now, limit) {
+  limit = limit || 3;
+  var ahead = slots.filter(function (s) { return s.start + 900 > now; }), out = [], from = 0;
+  while (out.length < limit) {
+    var first = -1, i, j;
+    for (i = from; i < ahead.length; i++) if (ahead[i].mm >= 0.1) { first = i; break; }
+    if (first < 0) break;
+    var end = -1;
+    for (j = first + 1; j < ahead.length; j++) {
+      if (ahead[j].mm < 0.1 && (j + 1 === ahead.length || ahead[j + 1].mm < 0.1)) { end = j; break; }
+    }
+    var water = 0, snow = 0;
+    for (i = first; i < (end < 0 ? ahead.length : end); i++) { water += ahead[i].mm; snow += ahead[i].snowCm; }
+    out.push({ start: ahead[first].start, end: end < 0 ? null : ahead[end].start, snow: snow > 0 && snow >= water / 3 });
+    if (end < 0) break;
+    from = end + 1;
+  }
+  return out;
+}
+
+function watchText(wmo) {
+  if (wmo === 0) return 'CLEAR';
+  if (wmo === 1 || wmo === 2) return 'PT CLDY';
+  if (wmo === 3) return 'CLOUDY';
+  if (wmo === 45 || wmo === 48) return 'FOG';
+  if (wmo >= 51 && wmo <= 57) return 'DRIZZLE';
+  if ((wmo >= 61 && wmo <= 67) || (wmo >= 80 && wmo <= 82)) return 'RAIN';
+  if ((wmo >= 71 && wmo <= 77) || wmo === 85 || wmo === 86) return 'SNOW';
+  if (wmo >= 95 && wmo <= 99) return 'STORM';
+  return '';
+}
+
+// A schedule as the watch stores it: "unix\ttext\n" lines, whole entries only, under 256 bytes
+// (PERSIST_STRING_MAX_LENGTH, with room for the terminator). Later entries are dropped first: the phone
+// sends a fresh schedule long before they'd show.
+function encode(schedule) {
+  var out = '';
+  for (var i = 0; i < schedule.length; i++) {
+    var line = Math.max(0, Math.floor(schedule[i][0])) + '\t' + schedule[i][1] + '\n';
+    if (utf8Length(out + line) > 255) break;
+    out += line;
+  }
+  return out;
+}
+
+function utf8Length(s) { return unescape(encodeURIComponent(s)).length; }
+
+module.exports = {
+  parseMetar: parseMetar, trend: trend, trendText: trendText, airport: airport, airportMore: airportMore,
+  ceilingText: ceilingText, windText: windText, temperature: temperature, rain: rain, rainWindows: rainWindows,
+  watchText: watchText, encode: encode, utf8Length: utf8Length
+};

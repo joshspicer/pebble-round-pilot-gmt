@@ -1,0 +1,79 @@
+{
+  "name": "pilot-briefing-gmt",
+  "author": "Josh Spicer",
+  "version": "1.0.0",
+  "keywords": [
+    "pebble-app"
+  ],
+  "private": true,
+  "dependencies": {},
+  "scripts": {
+    "test": "node tests/pills.test.js"
+  },
+  "pebble": {
+    "displayName": "Pilot Briefing GMT",
+    "uuid": "6b1f3c2e-8a4d-4f7e-9c51-2d7a0e5b9f31",
+    "sdkVersion": "3",
+    "enableMultiJS": true,
+    "targetPlatforms": [
+      "gabbro"
+    ],
+    "watchapp": {
+      "watchface": true
+    },
+    "capabilities": [
+      "location",
+      "configurable"
+    ],
+    "messageKeys": [
+      "WX",
+      "WX2",
+      "RAIN",
+      "RAIN2",
+      "TEMP",
+      "TEMP2",
+      "EVENTS",
+      "SUN",
+      "TZ2",
+      "ICONS",
+      "SECONDS",
+      "SHOW",
+      "REFRESH"
+    ],
+    "resources": {
+      "media": []
+    },
+    "usesPermissions": [
+      {
+        "name": "Location",
+        "reason": "To show the weather where you are",
+        "required": false
+      },
+      {
+        "name": "Internet",
+        "parameters": {
+          "domains": [
+            "api.open-meteo.com"
+          ]
+        },
+        "reason": "To get the local forecast",
+        "required": true
+      },
+      {
+        "name": "Internet",
+        "parameters": {
+          "domains": [
+            "aviationweather.gov"
+          ]
+        },
+        "reason": "To get your airport's METAR and TAF",
+        "required": true
+      },
+      {
+        "name": "Calendar",
+        "reason": "To show your next event on the face",
+        "required": false
+      }
+    ]
+  }
+}

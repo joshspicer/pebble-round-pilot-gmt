@@ -1,0 +1,22 @@
+#include "palette.h"
+
+// Static tables use the ARGB8 constants (gcolor_definitions.h): GColorX itself is a compound literal.
+#define C(name) { .argb = GColor##name##ARGB8 }
+
+// At rest: text at 0xAA grey, outlines and separators at 0x55, categories in the palette's mid-tone shades
+// (MayGreen 55AA55, CadetBlue 55AAAA, RoseVale AA5555, Purpureus AA55AA): still told apart, but quieter
+// than the hands' ChromeYellow FFAA00.
+static const Palette kRest = {
+  .text = C(LightGray), .outline = C(DarkGray), .muted = C(DarkGray),
+  .vfr = C(MayGreen), .mvfr = C(CadetBlue), .ifr = C(RoseVale), .lifr = C(Purpureus),
+  .soon = C(WindsorTan), .ring = C(CobaltBlue), .icon = C(LightGray),
+};
+
+// More Info: everything at full brightness.
+static const Palette kMore = {
+  .text = C(White), .outline = C(White), .muted = C(LightGray),
+  .vfr = C(Green), .mvfr = C(PictonBlue), .ifr = C(Red), .lifr = C(Magenta),
+  .soon = C(ChromeYellow), .ring = C(VividCerulean), .icon = C(White),
+};
+
+const Palette *palette(bool more) { return more ? &kMore : &kRest; }
