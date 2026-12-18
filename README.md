@@ -101,6 +101,10 @@ and push to main. The workflow uploads that version to the Pebble appstore, wher
 and the listing text. A push that leaves the version alone only updates the main build: every store
 release needs a version not used before ([preparing a submission][store]).
 
+The very first release has to be published by hand: a workflow's token can add releases to an app but
+not create one. Signed in with `pebble login`, run `pebble publish --is-published` once, then tag that
+version (`git tag v1.0.0 && git push --tags`) so the workflow knows it's out.
+
 Publishing uses the dashboard's "Publish from GitHub Actions" setting, which trusts `publish.yml` on main:
 no stored credentials. `pebble publish` finds the app by the `.pbw`'s UUID (the first run created the
 listing) and uploads the release with `store/description.txt` and `screenshots/gabbro_*.png`

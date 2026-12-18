@@ -122,6 +122,20 @@ jobs:
       - if: steps.new.outputs.new == 'true'
         uses: astral-sh/setup-uv@v6
 
+      - name: Is the app on the store?
+        if: steps.new.outputs.new == 'true'
+        # A workflow's token may add releases to an existing app but not create one (the create call
+        # answers 401): the first release is published once by hand, signed in (README.md).
+        run: |
+          TOKEN=$(curl -fsS -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+            "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=https://appstore-api.repebble.com" | jq -r .value)
+          uuid=$(unzip -p pilot-briefing-gmt.pbw appinfo.json | jq -r '.uuid | ascii_downcase')
+          if ! curl -fsS -H "Authorization: Bearer $TOKEN" https://appstore-api.repebble.com/api/v1/developer/me \
+              | jq -e --arg u "$uuid" '.app_lookup.by_app_uuid | to_entries | any(.key | ascii_downcase == $u)' > /dev/null; then
+            echo "::error::The appstore has no app with UUID $uuid yet, and a workflow can't create one. Publish the first release signed in (pebble login, then pebble publish), then tag v$VERSION."
+            exit 1
+          fi
+
       - name: Publish to the Pebble appstore
         if: steps.new.outputs.new == 'true'
         # In GitHub Actions, pebble publish signs in with the workflow's OIDC token (pebble_tool
