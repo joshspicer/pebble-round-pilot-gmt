@@ -56,7 +56,8 @@ function weatherPills(w, msg, s) {
   msg.TEMP = pills.encode(pills.temperature(temp, pills.watchText(w.current.weather_code), until));
   msg.TEMP2 = pills.encode([[0, 'H' + Math.round(w.daily.temperature_2m_max[0]) + ' L' +
     Math.round(w.daily.temperature_2m_min[0])], [until, '']]);
-  msg.RAIN2 = pills.encode([[0, 'RAIN ' + (w.daily.precipitation_probability_max[0] || 0) + '%'], [until, '']]);
+  var chance = w.daily.precipitation_probability_max[0] || 0; // none: hidden, as after the last spell
+  msg.RAIN2 = pills.encode(chance ? [[0, 'RAIN ' + chance + '%'], [until, '']] : []);
   var m = w.minutely_15;
   if (m) {
     var slots = m.time.map(function (t, i) {

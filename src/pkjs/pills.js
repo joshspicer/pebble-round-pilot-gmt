@@ -157,7 +157,8 @@ function windMore(r) {
 function temperature(temp, sky, until) { return [[0, sky ? temp + ' ' + sky : temp], [until, '']]; }
 
 // "RAIN @<start>" until a spell starts (the watch writes the clock time), then "RAIN ~<end>" while it
-// falls (the watch counts down to it: "RAIN 1h 40m"), "NO RAIN" after the last, hidden at `until`.
+// falls (the watch counts down to it: "RAIN 1h 40m"); hidden after the last, as the event pill is with
+// no events, and at `until`.
 // One entry per spell. spells: [{start, end (null: still falling at the forecast's end), snow}], unix seconds.
 function rain(spells, until) {
   if (!spells) return [];
@@ -172,8 +173,7 @@ function rain(spells, until) {
     out.push([Math.max(w.start, from), word + ' ~' + w.end]);
     from = w.end;
   }
-  out.push([from, 'NO RAIN']);
-  return out.filter(function (e) { return e[0] < until; }).concat([[until, '']]);
+  return out.filter(function (e) { return e[0] < until; }).concat([[Math.min(from, until), '']]);
 }
 
 // Open-Meteo minutely_15 slots [{start, mm, snowCm}] → up to `limit` spells.

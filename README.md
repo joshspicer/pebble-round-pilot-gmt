@@ -72,7 +72,7 @@ with what has data, so nothing jumps when data comes and goes.
 |---|---|---|---|
 | Date | "FRI 18" ("FRI 18 · LON" with a second zone) | the next sunrise and sunset | pills |
 | Airport weather | "MVFR · BKN029 > IFR 19Z" in flight-category colours | "KPAE 12m · A2995 · 05/03" | pills |
-| Rain | "RAIN 1h 40m", "RAIN 14:15", "NO RAIN" | "RAIN 80%" | pills |
+| Rain | "RAIN 1h 40m", "RAIN 14:15"; hidden when dry | "RAIN 80%"; hidden at 0% | pills |
 | Temperature | "43° CLOUDY" | "H47 L38" | pills |
 | Sunrise and sunset | both, with sun icons (the next one in a side pill) | "SUNSET IN 2h 5m" | pills |
 | Next event | "16:00 Standup" in a pill; the two-line card. Hidden unless one starts within 18 hours | the event after, if it's within 18 hours too | pills, card |
@@ -180,7 +180,7 @@ and stale reports ("KPAE -") change on time with the phone away. Each value is a
 | Key | Content |
 |---|---|
 | `WX`, `WX2` | airport line, full length (the watch measures it and shortens it: `text.c` text_fit_wx); More Info's "KPAE ^<observed> · A2995 · 05/03" (`^unix`: the watch writes the report's age) |
-| `RAIN`, `RAIN2` | "RAIN @1797480000" before a spell (`@unix`: the watch writes a clock time in its own zone and 12/24-hour style), "RAIN ~1797486000" during it (`~unix`: the watch counts down to it), "NO RAIN"; "RAIN 80%" |
+| `RAIN`, `RAIN2` | "RAIN @1797480000" before a spell (`@unix`: the watch writes a clock time in its own zone and 12/24-hour style), "RAIN ~1797486000" during it (`~unix`: the watch counts down to it), then empty (hidden); "RAIN 80%", empty at 0% |
 | `TEMP`, `TEMP2` | "43° CLOUDY" (the watch drops the sky word if it doesn't fit); "H47 L38" |
 | `EVENTS` | calendar events (`calendar/event`), `start\ttitle` lines, soonest first |
 | `SUN` | sunrises and sunsets in the same format, for the date's More Info and the Sunrise and sunset complication |

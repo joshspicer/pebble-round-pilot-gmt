@@ -60,7 +60,9 @@ test('rain schedule: a clock time, then a countdown target, per spell', function
   var spells = [{ start: t + 1800, end: t + 1800 + 2 * 3600 + 900 }, { start: t + 5 * 3600, end: null, snow: true }];
   assert.deepStrictEqual(p.rain(spells, t + 8 * 3600), [[0, 'RAIN @' + (t + 1800)], [t + 1800, 'RAIN ~' + (t + 9900)],
     [t + 9900, 'SNOW @' + (t + 18000)], [t + 18000, 'SNOW'], [t + 8 * 3600, '']]);
-  assert.deepStrictEqual(texts(p.rain([], t)), ['NO RAIN', '']);
+  assert.deepStrictEqual(p.rain([], t), [[0, '']]); // dry: hidden
+  assert.deepStrictEqual(p.rain([{ start: t + 60, end: t + 120 }], t + 3600), [[0, 'RAIN @' + (t + 60)],
+    [t + 60, 'RAIN ~' + (t + 120)], [t + 120, '']]);
   assert.deepStrictEqual(p.rain(null, t), []);
 });
 
