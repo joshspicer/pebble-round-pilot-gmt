@@ -37,7 +37,14 @@ function message(now) {
     SUN: pills.encode(sun(now)),
     TZ2: '',
     ICONS: 'phone_low,notifications:3',
-    PHONE: '18'
+    PHONE: '18',
+    // MVFR, IFR from the next hour for three hours, MVFR, then VFR to the end of a day's forecast.
+    TAPE: pills.encode(pills.tape([
+      { timeFrom: hour, clouds: [{ cover: 'BKN', base: 2900 }], visib: 10 },
+      { timeFrom: hour + 3600, fcstChange: 'FM', clouds: [{ cover: 'OVC', base: 800 }], visib: 4 },
+      { timeFrom: hour + 4 * 3600, fcstChange: 'FM', clouds: [{ cover: 'OVC', base: 1800 }], visib: 6 },
+      { timeFrom: hour + 7 * 3600, fcstChange: 'FM', clouds: [{ cover: 'SCT', base: 4000 }], visib: '6+' }
+    ], 'MVFR', now, hour + 24 * 3600))
   };
 }
 

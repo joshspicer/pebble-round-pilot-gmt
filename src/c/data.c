@@ -18,6 +18,7 @@ static uint32_t slot_key(Slot s) {
     case SLOT_TZ2: return MESSAGE_KEY_TZ2;
     case SLOT_PHONE: return MESSAGE_KEY_PHONE;
     case SLOT_LAYOUT: return MESSAGE_KEY_LAYOUT;
+    case SLOT_TAPE: return MESSAGE_KEY_TAPE;
     default: return MESSAGE_KEY_ICONS;
   }
 }
@@ -89,6 +90,34 @@ static bool event_line(time_t at, const char *text, size_t len, void *ctx) {
   memcpy(e->title, text, n);
   e->title[n] = '\0';
   return c->count < 2;
+}
+
+typedef struct { Span *out; int max, n; } SpanCtx;
+
+static bool span_line(time_t at, const char *text, size_t len, void *ctx) {
+  SpanCtx *c = ctx;
+  if (c->n) c->out[c->n - 1].to = at;
+  if (c->n == c->max) return false;
+  Span *s = &c->out[c->n++];
+  s->from = at;
+  s->to = 0; // until the next line, if any
+  size_t n = len < sizeof(s->text) - 1 ? len : sizeof(s->text) - 1;
+  memcpy(s->text, text, n);
+  s->text[n] = '\0';
+  return true;
+}
+
+int data_spans(Slot slot, time_t from, time_t to, Span *out, int max) {
+  SpanCtx c = { out, max, 0 };
+  each_line(s_slots[slot], span_line, &c);
+  int n = 0;
+  for (int i = 0; i < c.n; i++) {
+    Span s = out[i];
+    if (!s.to || s.to > to) s.to = to;
+    if (s.from < from) s.from = from;
+    if (s.text[0] && s.to > s.from) out[n++] = s;
+  }
+  return n;
 }
 
 typedef struct { time_t now; time_t rise, set; } NextSunCtx;

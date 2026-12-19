@@ -24,7 +24,7 @@ function get(url, done) {
 // Every key, so an emptied pill clears what the watch stored; `only` sends just the keys msg has (the
 // watch keeps each key on its own), for a calendar or battery update between refreshes.
 function send(msg, only) {
-  var keys = ['WX', 'WX2', 'RAIN', 'RAIN2', 'TEMP', 'TEMP2', 'EVENTS', 'SUN', 'TZ2', 'ICONS', 'PHONE', 'WIND', 'WIND2'];
+  var keys = ['WX', 'WX2', 'RAIN', 'RAIN2', 'TEMP', 'TEMP2', 'EVENTS', 'SUN', 'TZ2', 'ICONS', 'PHONE', 'WIND', 'WIND2', 'TAPE'];
   var out = {};
   keys.forEach(function (k) { if (!only || msg[k] !== undefined) out[k] = msg[k] === undefined ? '' : msg[k]; });
   var s = config.load();
@@ -79,7 +79,11 @@ function airportReport(id, done) {
     var r = list && list[0] ? pills.parseMetar(list[0]) : null;
     if (!r) { done(null); return; }
     get('https://aviationweather.gov/api/data/taf?ids=' + id + '&format=json', function (taf) {
-      if (taf && taf[0]) r.trend = pills.trend(taf[0].fcsts || [], r.category, Date.now() / 1000);
+      if (taf && taf[0]) {
+        var now = Date.now() / 1000, periods = taf[0].fcsts || [];
+        r.trend = pills.trend(periods, r.category, now);
+        r.tape = pills.tape(periods, r.category, now, taf[0].validTimeTo);
+      }
       done(r);
     });
   });
@@ -136,6 +140,7 @@ function refresh() {
       msg.WX2 = pills.encode(pills.airportMore(r, s.airport));
       msg.WIND = pills.encode(pills.wind(r));
       msg.WIND2 = pills.encode(pills.windMore(r));
+      msg.TAPE = r && r.tape ? pills.encode(r.tape) : ''; // none: the airport has no TAF ("NO TAF")
     }
     if (!forecast) { done(); return; }
     position(r, function (lat, lon) {

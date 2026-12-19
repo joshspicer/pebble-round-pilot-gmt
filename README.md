@@ -79,6 +79,7 @@ with what has data, so nothing jumps when data comes and goes.
 | Battery | "WATCH 80%" ("CHARGING 80%") | "PHONE 64%" | pills |
 | Wind | "WIND 18012G20" from the airport's METAR ("18012G20" in a side pill) | the altimeter and the report's age, "A2995 · 12m" | pills |
 | Steps | "4,210 STEPS" (the watch's health tracking) | "3.4 KM · 210 KCAL" | pills |
+| Forecast tape | the airport's TAF as a strip of flight-category colours from now to 6 hours ahead, Zulu hours above it as room allows, a tick at your next event; "NO TAF" for an airport without one | the whole forecast, up to a day | pills |
 
 How it's built:
 - **Watch:** `src/c/comps.c` turns a complication into a *piece* fitted to the room it's given (plain
@@ -189,6 +190,7 @@ and stale reports ("KPAE -") change on time with the phone away. Each value is a
 | `LAYOUT` | each spot's complication, top to bottom: "date,airport,rain,temp,event" (`catalog.js`; "" leaves a spot empty) |
 | `OPTIONS` | the settings page's switches as bits: 1 second hand, 2 bolder hands, 4 status icons; then two bits each for the ring's style at 8 (0 24-hour GMT, 1 current GMT hour only, 2 12-hour ticks, 3 12-hour numerals), More Info's gesture at 32 and hiding's at 128 (0 two flicks, 1 three flicks, 2 off), and the hands' colour at 512 (0 amber, 1 yellow, 2 white, 3 white while the light is off) |
 | `WIND`, `WIND2` | "WIND 18012G20\|18012G20", then "WIND -" once the report is out of date; "A2995 · ^<observed>\|A2995". After a `\|` come shorter wordings, longest first: the watch shows the first that fits (`comps.c` slot_piece) |
+| `TAPE` | the Forecast tape: flight categories as `start\tCATEGORY` lines, the report's category from 0 and each main-line TAF change (base, FM, BECMG; not TEMPO or PROB) after it, then `validTo\t` where the forecast ends. Empty: no TAF |
 | `REFRESH` | watch → phone: send everything again (every 30 minutes, with More Info, on reconnect) |
 
 The phone side is PebbleKit JS (`src/pkjs`). It needs no API keys: Open-Meteo for temperature, sky, the

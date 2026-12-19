@@ -65,19 +65,35 @@ function windText(r) {
   return dir + pad(r.windSpeed, 2) + (r.windGust ? 'G' + r.windGust : '');
 }
 
-// The TAF's first main-line (base, FM, BECMG) change to another category within the horizon.
-function trend(periods, current, now) {
-  var main = periods.filter(function (p) { return ['FM', 'BECMG', null, undefined].indexOf(p.fcstChange) >= 0; })
+// A TAF's main line (the base forecast, FM and BECMG; not TEMPO or PROB) as [{ at, category }], in time order.
+function mainLine(periods) {
+  return periods.filter(function (p) { return ['FM', 'BECMG', null, undefined].indexOf(p.fcstChange) >= 0; })
     .map(function (p) {
       var l = ceilingLayer(p);
       return { at: p.timeFrom, category: flightCategory(l ? l.base : null, visibility(p)) };
     })
     .sort(function (a, b) { return a.at - b.at; });
+}
+
+// The TAF's first main-line change to another category within the horizon.
+function trend(periods, current, now) {
+  var main = mainLine(periods);
   for (var i = 0; i < main.length; i++) {
     var c = main[i];
     if (c.at > now && c.at <= now + HORIZON && c.category !== current) return c;
   }
   return null;
+}
+
+// The forecast tape (TAPE): the report's category now, then each main-line change to another, until the
+// TAF's end, where the tape stops ("").
+function tape(periods, current, now, validTo) {
+  var out = [[0, current]];
+  mainLine(periods).forEach(function (c) {
+    if (c.at > now && (!validTo || c.at < validTo) && c.category !== out[out.length - 1][1]) out.push([c.at, c.category]);
+  });
+  if (validTo) out.push([validTo, '']);
+  return out;
 }
 
 // "IFR 15Z", or "IFR 1530Z" off the hour.
@@ -209,7 +225,7 @@ function encode(schedule) {
 function utf8Length(s) { return unescape(encodeURIComponent(s)).length; }
 
 module.exports = {
-  parseMetar: parseMetar, trend: trend, trendText: trendText, airport: airport, airportMore: airportMore,
+  parseMetar: parseMetar, trend: trend, tape: tape, trendText: trendText, airport: airport, airportMore: airportMore,
   ceilingText: ceilingText, windText: windText, wind: wind, windMore: windMore, temperature: temperature, rain: rain, rainWindows: rainWindows,
   watchText: watchText, encode: encode, utf8Length: utf8Length
 };

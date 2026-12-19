@@ -64,13 +64,10 @@ void text_fit_wx(char *text, int room) {
   }
 }
 
-// Aviation's usual category colours: VFR green, MVFR blue, IFR red, LIFR magenta (palette.c shades).
 static GColor word_color(const char *w, bool stale, const Palette *pal) {
   if (stale) return pal->muted;
-  if (!strcmp(w, "VFR")) return pal->vfr;
-  if (!strcmp(w, "MVFR")) return pal->mvfr;
-  if (!strcmp(w, "IFR")) return pal->ifr;
-  if (!strcmp(w, "LIFR")) return pal->lifr;
+  GColor c;
+  if (palette_category(pal, w, &c)) return c;
   if (!strcmp(w, SEP) || !strcmp(w, ">") || !strcmp(w, "-")) return pal->muted;
   return pal->text;
 }

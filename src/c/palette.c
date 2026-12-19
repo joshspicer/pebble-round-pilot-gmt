@@ -1,4 +1,5 @@
 #include "palette.h"
+#include <string.h>
 
 // Static tables use the ARGB8 constants (gcolor_definitions.h): GColorX itself is a compound literal.
 #define C(name) { .argb = GColor##name##ARGB8 }
@@ -20,3 +21,13 @@ static const Palette kMore = {
 };
 
 const Palette *palette(bool more) { return more ? &kMore : &kRest; }
+
+// Aviation's usual category colours: VFR green, MVFR blue, IFR red, LIFR magenta.
+bool palette_category(const Palette *pal, const char *word, GColor *out) {
+  static const char *const kNames[] = { "VFR", "MVFR", "IFR", "LIFR" };
+  const GColor colors[] = { pal->vfr, pal->mvfr, pal->ifr, pal->lifr };
+  for (size_t i = 0; i < ARRAY_LENGTH(kNames); i++) {
+    if (!strcmp(word, kNames[i])) { *out = colors[i]; return true; }
+  }
+  return false;
+}

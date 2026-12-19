@@ -19,6 +19,9 @@ var STYLE = [
   '.spot{position:absolute;display:flex;align-items:center;justify-content:center;border:2px solid #555;',
   'color:#bbb;background:#000;border-radius:999px;white-space:nowrap;overflow:hidden;cursor:pointer;',
   'font-family:-apple-system,system-ui,sans-serif;transition:color .2s,border-color .2s}',
+  '.tape{position:relative;align-self:stretch;flex:1}.tape i,.tape b{position:absolute;top:62%;height:20%}',
+  '.tape b{width:1px;background:#000}.tape span{position:absolute;top:2%;transform:translateX(-50%);color:inherit}',
+  '.tape:before{content:"";position:absolute;left:0;top:55%;height:34%;width:2px;background:currentColor}',
   '.fit{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
   '#face.more .spot{color:#fff;border-color:#aaa}#face.more .num{color:#3fa9f5}',
   '#mode{display:flex;width:fit-content;margin:0 auto 14px;background:var(--card);border-radius:9px;padding:2px}',
@@ -39,7 +42,7 @@ var STYLE = [
   'font:inherit;text-align:left}.group>.row:first-child{border-top:0}',
   '.row .text{flex:1;min-width:0}.row .sub{color:var(--muted);font-size:13px;margin-top:2px}',
   '.chip{font-size:12px;font-weight:700;border:1.5px solid var(--line);border-radius:999px;padding:3px 8px;',
-  'display:block;color:var(--muted);max-width:42%;flex:none}',
+  'display:block;color:var(--muted);max-width:42%;flex:none}.chip.strip{display:flex;width:104px;height:26px}',
   '.sub.also{color:var(--accent)}.link{display:block;margin:10px auto 0;font:15px -apple-system,sans-serif;',
   'background:none;border:0;color:var(--accent);padding:8px}',
   '.check{width:22px;color:var(--accent);font-weight:700;text-align:center}',
@@ -134,6 +137,33 @@ function pageScript(CAT, S) {
     return false;
   }
 
+  // The forecast tape as tape.c draws it: categories in a strip from now, cut and labelled as often as room allows.
+  var CATEGORY = { rest: { VFR: '#55aa55', MVFR: '#55aaaa', IFR: '#aa5555', LIFR: '#aa55aa' },
+    more: { VFR: '#00ff00', MVFR: '#00aaff', IFR: '#ff0000', LIFR: '#ff00ff' } };
+  function tape(d, t, k) {
+    var strip = el('div', 'tape'), at = 0, step = 1;
+    d.appendChild(strip);
+    var w = strip.clientWidth;
+    [1, 2, 3, 6, 12].some(function (s) { step = s; return s * w / t.hours >= 26 * k; });
+    t.spans.forEach(function (s) {
+      var seg = el('i');
+      seg.style.cssText = 'left:' + at / t.hours * 100 + '%;width:' + s[1] / t.hours * 100 + '%;background:' +
+        CATEGORY[mode][s[0]];
+      strip.appendChild(seg);
+      at += s[1];
+    });
+    for (var h = 1; h < t.hours; h++) {
+      var x = (h - 0.1) / t.hours * 100, zulu = (19 + h - 1) % 24; // the sample's first whole hour: 19Z
+      if (zulu % step) continue;
+      var cut = el('b');
+      cut.style.left = x + '%';
+      strip.appendChild(cut);
+      var label = el('span', '', (zulu < 10 ? '0' : '') + zulu + 'Z');
+      label.style.cssText = 'left:' + x + '%;font-size:' + 10 * k + 'px';
+      strip.appendChild(label);
+    }
+  }
+
   function drawFace() {
     var k = face.clientWidth / 260;
     face.innerHTML = '';
@@ -196,7 +226,8 @@ function pageScript(CAT, S) {
         fit(d, [lines[0]]);
         // The title in the larger font, else the smaller, as the watch does (draw.c card).
         if (!fit(d, [lines[1]], px * CAT.TEXT.title)) { d.removeChild(d.lastChild); fit(d, [lines[1]], px); }
-      } else fit(d, words(c[mode]));
+      } else if (c.tape) tape(d, c.tape[mode], k);
+      else fit(d, words(c[mode]));
     });
     // Hands at 10:08, as watch photos show them, drawn as hands.c draws them: the GMT hand first with the dot
     // at its tip, then the hour and minute hands, then the cap over the hub. They let taps through to the spots.
@@ -240,9 +271,10 @@ function pageScript(CAT, S) {
       row.onclick = function () { layout[selected] = c.id; render(); };
       list.appendChild(row);
       if (c.id && !s.card) {
-        chip = el('span', 'chip');
+        chip = el('span', 'chip' + (c.tape ? ' strip' : ''));
         row.appendChild(chip);
-        fit(chip, words(c[mode]));
+        if (c.tape) tape(chip, c.tape[mode], 0.8);
+        else fit(chip, words(c[mode]));
       }
     });
   }

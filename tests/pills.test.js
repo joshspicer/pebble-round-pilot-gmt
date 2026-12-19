@@ -33,6 +33,11 @@ test('TAF trend from a real forecast', function () {
   assert.strictEqual(p.trend(periods, 'MVFR', 1797465000), null);
   assert.strictEqual(p.trendText(p.trend(periods, 'VFR', 1797465000)), 'MVFR 00Z');
   assert.strictEqual(p.trend(periods, 'MVFR', 1797473000), null);
+  // The tape: now's category, then main-line changes to another (not TEMPO), stopping at the TAF's end.
+  periods.push(per(1797494400, 'FM', [{ cover: 'OVC', base: 800 }], 2));
+  assert.deepStrictEqual(p.tape(periods, 'VFR', 1797465000, 1797552000),
+    [[0, 'VFR'], [1797465600, 'MVFR'], [1797494400, 'IFR'], [1797552000, '']]);
+  assert.deepStrictEqual(p.tape(periods, 'MVFR', 1797490000, 1797490500), [[0, 'MVFR'], [1797490500, '']]);
 });
 
 test('altimeter, temperatures, wind and ceiling', function () {

@@ -38,7 +38,12 @@ var COMPS = [
   { id: 'wind', name: 'Wind', info: 'Altimeter and the report\u2019s age', needs: 'airport',
     rest: ['WIND 18012G20', '18012G20'], more: ['A2995 \u00b7 12m', 'A2995'] },
   { id: 'steps', name: 'Steps', info: 'Distance and calories',
-    rest: ['4,210 STEPS', '4,210'], more: ['3.4 KM \u00b7 210 KCAL', '3.4 KM'] }
+    rest: ['4,210 STEPS', '4,210'], more: ['3.4 KM \u00b7 210 KCAL', '3.4 KM'] },
+  // tape: the preview's strip instead of text, [category, hours] from now (src/c/tape.c), over `hours`.
+  { id: 'tape', name: 'Forecast tape', info: 'The whole forecast, up to a day', needs: 'airport',
+    rest: ['NO TAF'], more: ['NO TAF'],
+    tape: { rest: { hours: 6, spans: [['MVFR', 0.9], ['IFR', 3], ['MVFR', 2.1]] },
+            more: { hours: 24, spans: [['MVFR', 0.9], ['IFR', 3], ['MVFR', 3], ['VFR', 16]] } } }
 ];
 
 // A new install starts simple: the date and the next event; the settings page adds the rest.

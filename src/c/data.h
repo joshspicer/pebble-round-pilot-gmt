@@ -6,7 +6,7 @@
 // One slot per message key (data.c slot_key).
 typedef enum {
   SLOT_WX, SLOT_WX2, SLOT_RAIN, SLOT_RAIN2, SLOT_TEMP, SLOT_TEMP2, SLOT_WIND, SLOT_WIND2,
-  SLOT_EVENTS, SLOT_SUN, SLOT_TZ2, SLOT_ICONS, SLOT_PHONE, SLOT_LAYOUT, SLOT_COUNT
+  SLOT_EVENTS, SLOT_SUN, SLOT_TZ2, SLOT_ICONS, SLOT_PHONE, SLOT_LAYOUT, SLOT_TAPE, SLOT_COUNT
 } Slot;
 
 // PERSIST_STRING_MAX_LENGTH is 256 (pebble.h), so every value fits one persist key; the phone keeps
@@ -27,6 +27,11 @@ void data_pill(Slot slot, bool more, time_t now, char *out, size_t size);
 // False: none that soon, and the event pill or card hides.
 #define EVENT_AHEAD (18 * 3600)
 bool data_event(time_t now, int skip, Event *out);
+
+// A schedule's lines as spans, each lasting until the next line, clipped to from..to; lines with no text
+// (gaps, a forecast's end) are left out. Returns how many went into `out`.
+typedef struct { time_t from, to; char text[8]; } Span;
+int data_spans(Slot slot, time_t from, time_t to, Span *out, int max);
 
 // The next sunrise and sunset after `now` (SUN lines titled "Sunrise" / "Sunset"); 0 when not known.
 void data_next_sun(time_t now, time_t *rise, time_t *set);

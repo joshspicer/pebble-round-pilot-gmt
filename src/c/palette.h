@@ -16,3 +16,5 @@ typedef struct {
 } Palette;
 
 const Palette *palette(bool more);
+// A flight category's colour ("VFR", "MVFR", "IFR", "LIFR"). False: `word` isn't one.
+bool palette_category(const Palette *pal, const char *word, GColor *out);

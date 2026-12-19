@@ -2,6 +2,7 @@
 #include "data.h"
 #include "draw.h"
 #include "icons.h"
+#include "tape.h"
 #include "text.h"
 #include <stdlib.h>
 #include <string.h>
@@ -16,6 +17,7 @@
 
 static const char *const kIds[COMP_COUNT] = {
   "", "date", "airport", "rain", "temp", "sun", "event", "battery", "steps", "wind",
+  "tape",
 };
 
 Comp comp_from_id(const char *id, size_t len) {
@@ -195,6 +197,16 @@ static bool steps_piece(const FaceState *st, int room, Piece *out) {
 #endif
 }
 
+// The forecast tape fills its pill's room; "NO TAF" when the airport has no forecast for that time.
+static bool tape_piece(const FaceState *st, int room, Piece *out) {
+  if (!tape_shows(st->now, st->more)) return text_piece(out, room, (const char *const[]){ "NO TAF" }, 1);
+  out->kind = PIECE_TAPE;
+  out->width = room;
+  out->now = st->now;
+  out->more = st->more;
+  return true;
+}
+
 bool comp_piece(Comp c, const FaceState *st, int room, Piece *out) {
   memset(out, 0, sizeof(*out));
   switch (c) {
@@ -207,11 +219,13 @@ bool comp_piece(Comp c, const FaceState *st, int room, Piece *out) {
     case COMP_BATTERY: return battery_piece(st, room, out);
     case COMP_STEPS: return steps_piece(st, room, out);
     case COMP_WIND: return slot_piece(SLOT_WIND, st, room, out);
+    case COMP_TAPE: return tape_piece(st, room, out);
     default: return false;
   }
 }
 
 int piece_width(const Piece *p) {
+  if (p->kind == PIECE_TAPE) return p->width;
   if (p->kind != PIECE_SUN) return text_w(p->text, text_small());
   int w = (p->suns - 1) * SUN_SPACE;
   for (int i = 0; i < p->suns; i++) {
@@ -224,6 +238,7 @@ int piece_width(const Piece *p) {
 
 void piece_draw(GContext *ctx, const Piece *p, GRect r, const Palette *pal) {
   if (p->kind == PIECE_WX) { text_wx(ctx, p->text, r, p->stale, pal); return; }
+  if (p->kind == PIECE_TAPE) { tape_draw(ctx, r, p->width, p->now, p->more, pal); return; }
   graphics_context_set_text_color(ctx, pal->text);
   if (p->kind == PIECE_TEXT) { text_in(ctx, p->text, text_small(), r); return; }
   int x = r.origin.x + (r.size.w - piece_width(p)) / 2;

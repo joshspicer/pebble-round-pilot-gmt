@@ -1,7 +1,7 @@
 {
   "name": "pilot-briefing-gmt",
   "author": "Josh Spicer",
-  "version": "1.17.0",
+  "version": "1.18.0",
   "keywords": [
     "pebble-app"
   ],
@@ -42,7 +42,8 @@
       "OPTIONS",
       "REFRESH",
       "WIND",
-      "WIND2"
+      "WIND2",
+      "TAPE"
     ],
     "resources": {
       "media": []
