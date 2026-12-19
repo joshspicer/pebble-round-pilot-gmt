@@ -195,10 +195,19 @@ test('plugin sources: calendar events, phone battery, units', function () {
   assert.strictEqual(sources.icons(), 'phone_low');
   subs['phone/phone_state'].onData({ instances: [{ properties: { battery_level: { numericValue: { value: 80 } } } }] });
   assert.strictEqual(sources.icons(), '');
+  var on = function (v) { return { boolean: { value: v } }; };
+  subs['phone/phone_state'].onData({ instances: [{ properties: { wifi: on(false), mobile_data: on(false) } }] });
+  subs['notifications/notification'].onData({ instances: [{}, {}, {}] });
+  subs['music/track'].onData({ instances: [{ properties: { playing: on(true) } }] });
+  assert.strictEqual(sources.icons(), 'notifications:3,offline,music'); // the battery reading stays
+  subs['phone/phone_state'].onData({ instances: [{ properties: { wifi: on(true), mobile_data: on(false) } }] });
+  subs['notifications/notification'].onData({ instances: [] });
+  subs['music/track'].onData({ instances: [{ properties: { playing: on(false) } }] });
+  assert.strictEqual(sources.icons(), '');
   assert.strictEqual(sources.fahrenheit(), null);
   subs['preferences/units'].onData({ instances: [{ properties: { temperature: { shortText: { text: '\u00b0C' } } } }] });
   assert.strictEqual(sources.fahrenheit(), false);
-  assert.deepStrictEqual(changes, ['events', 'icons', 'icons', 'units']);
+  assert.deepStrictEqual(changes, ['events'].concat(Array(8).fill('icons'), ['units']));
   delete global.Pebble;
 });
 

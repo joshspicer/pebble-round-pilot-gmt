@@ -342,7 +342,7 @@ function html(settings, catalog) {
     catalog.ACTIONS.map(function (a) { return '<h2>' + a.title + '</h2><div class="group" id="' + a.id + '"></div>'; }).join('') +
     '<h2>Watch</h2><div class="group">' +
     toggle('seconds', 'Second hand', 'Off saves battery: the face redraws once a minute') +
-    toggle('icons', 'Status icons', 'Alarm, low battery, phone disconnected') + '</div>' +
+    toggle('icons', 'Status icons', 'Notifications, Quiet Time, alarm, battery, music, connection') + '</div>' +
     '<h2>Weather</h2><div class="group">' +
     '<label class="row"><div class="text"><div>Airport</div><div class="sub">ICAO code for METAR and TAF; ' +
     'blank for none</div></div><input type="text" id="airport" maxlength="4" autocapitalize="characters">' +

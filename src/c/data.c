@@ -133,16 +133,18 @@ void data_zone(time_t now, char *label, size_t size, int *offset) {
   *offset = (int)off;
 }
 
-bool data_has_icon(const char *name) {
+int data_icon(const char *name) {
   const char *s = s_slots[SLOT_ICONS];
   size_t n = strlen(name);
   while (*s) {
     const char *end = strchr(s, ',');
     if (!end) end = s + strlen(s);
-    if ((size_t)(end - s) == n && !strncmp(s, name, n)) return true;
+    const char *colon = memchr(s, ':', end - s);
+    size_t len = (size_t)((colon ? colon : end) - s);
+    if (len == n && !strncmp(s, name, n)) return colon ? atoi(colon + 1) : 1;
     s = *end ? end + 1 : end;
   }
-  return false;
+  return 0;
 }
 
 const char *data_text(Slot slot) { return s_slots[slot]; }

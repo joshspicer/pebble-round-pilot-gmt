@@ -1,7 +1,7 @@
 {
   "name": "pilot-briefing-gmt",
   "author": "Josh Spicer",
-  "version": "1.16.0",
+  "version": "1.17.0",
   "keywords": [
     "pebble-app"
   ],
@@ -76,6 +76,16 @@
       {
         "name": "Calendar",
         "reason": "To show your next event on the face",
+        "required": false
+      },
+      {
+        "name": "Notifications",
+        "reason": "To show how many notifications are waiting",
+        "required": false
+      },
+      {
+        "name": "ReadMusic",
+        "reason": "To show when music is playing",
         "required": false
       }
     ]

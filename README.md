@@ -30,6 +30,12 @@ temperature, wind, sunrise and sunset, battery, steps) and turns on the status i
   24-hour chapter ring at the edge (even hours as numerals with 24 at the top, as on a GMT bezel, and dots
   for the odd hours) and shows UTC, or the second zone if the phone sends one (`TZ2`); the date pill then names it
   ("THU 17 · LON").
+- **Status icons** (settings page, off by default) sit under the card, each only when it asks for attention,
+  most important first: phone disconnected, low watch battery, low phone battery, Quiet Time, notifications
+  waiting (with how many: "3", then "9+"), an alarm within a day, the watch charging, the phone offline (no
+  Wi-Fi or mobile data, so the briefing can't refresh), and music playing. When more show than fit between
+  the 14 and 10 numerals, the last ones give way. While the phone is disconnected, only the watch's own
+  icons show: what the phone sent is out of date (`src/c/icons.c`).
 - **More Info** changes every pill, so it's clear you're in it. The date pill shows the next sunrise and
   sunset. The airport pill shows the report's age, altimeter and temperature/dew point
   ("KPAE 12m · A2995 · 05/03"), grey once the report is over 55 minutes old. The rain pill shows the
@@ -88,14 +94,20 @@ How it's built:
 - **Plugin sources** (Pebble app 2.0, `Pebble.subscribeToSource`, `src/pkjs/sources.js`):
   - `calendar/event` fills the card with your next events. It needs the `Calendar` permission, which is
     optional; without it, the card stays hidden.
-  - `phone/phone_state` turns on the low-phone-battery icon at 20 % or less.
+  - `phone/phone_state` turns on the low-phone-battery icon at 20 % or less, and the offline icon when
+    the phone reports neither Wi-Fi nor mobile data.
+  - `notifications/notification` counts what's in the phone's notification shade, and `music/track` says
+    whether music is playing. They need the `Notifications` and `ReadMusic` permissions, both optional;
+    without them, those icons stay hidden.
   - `preferences/units` uses the watch's own °F/°C setting.
   - Sources push their changes, so a new event or a battery drop reaches the watch without a refresh.
     Pebble apps older than 2.0 don't have the call, and the face carries on without them.
-- **Manifest version 2 permissions** (`usesPermissions`, SDK 4.44): each API domain, location and calendar,
+- **Manifest version 2 permissions** (`usesPermissions`, SDK 4.44): each API domain, location, calendar,
+  notifications and music,
   each with a reason the phone shows when it asks. `pebble convert-manifest` finds nothing left to convert.
 - **`alarm_service_peek_next()`** (SDK 4.33): the alarm icon shows when one of the watch's alarms goes off
   within a day.
+- **`quiet_time_is_active()`**: the Quiet Time icon, on whether it was turned on by hand or by schedule.
 - **Unobstructed area** (`unobstructed_area_service_subscribe`, `layer_get_unobstructed_bounds`, fixed in
   SDK 4.44): when the system draws over the bottom of the screen, such as the timeline peek, the card and
   icons give way instead of being half covered.
@@ -172,7 +184,7 @@ and stale reports ("KPAE -") change on time with the phone away. Each value is a
 | `EVENTS` | calendar events (`calendar/event`), `start\ttitle` lines, soonest first |
 | `SUN` | sunrises and sunsets in the same format, for the date's More Info and the Sunrise and sunset complication |
 | `TZ2` | second zone for the GMT hand: `LABEL\toffset\tuntil\tnext` (seconds east of UTC; switches at `until`). Empty: UTC |
-| `ICONS` | `alarm,focus,phone_low,watch_low`; the phone sends phone_low (`phone/phone_state`). The watch adds alarm (`alarm_service_peek_next`), watch_low (≤ 20 %, not charging) and no_phone (app disconnected) itself |
+| `ICONS` | the phone's status icons: `phone_low,notifications:3,offline,music` (a `:n` count shows from 2). The watch adds no_phone, watch_low (≤ 20 %, not charging), quiet, alarm and charging itself (`src/c/icons.c`) |
 | `PHONE` | the phone's battery, "64" (`phone/phone_state`), for the Battery complication's More Info |
 | `LAYOUT` | each spot's complication, top to bottom: "date,airport,rain,temp,event" (`catalog.js`; "" leaves a spot empty) |
 | `OPTIONS` | the settings page's switches as bits: 1 second hand, 2 bolder hands, 4 status icons; then two bits each for the ring's style at 8 (0 24-hour GMT, 1 current GMT hour only, 2 12-hour ticks, 3 12-hour numerals), More Info's gesture at 32 and hiding's at 128 (0 two flicks, 1 three flicks, 2 off), and the hands' colour at 512 (0 amber, 1 yellow, 2 white, 3 white while the light is off) |

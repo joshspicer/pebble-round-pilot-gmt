@@ -36,7 +36,7 @@ function message(now) {
     EVENTS: pills.encode([[now + 5 * 3600 + 1200, 'Flight to Boise'], [now + 9 * 3600 + 1800, 'Ground school']]),
     SUN: pills.encode(sun(now)),
     TZ2: '',
-    ICONS: 'phone_low',
+    ICONS: 'phone_low,notifications:3',
     PHONE: '18'
   };
 }

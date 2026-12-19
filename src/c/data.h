@@ -34,8 +34,8 @@ void data_next_sun(time_t now, time_t *rise, time_t *set);
 // Second time zone ("LON\t0\t<until>\t3600"): its label and offset east of UTC at `now`. No zone: "Z", 0.
 void data_zone(time_t now, char *label, size_t size, int *offset);
 
-// Phone-set status icons ("phone_low,alarm").
-bool data_has_icon(const char *name);
+// A status icon the phone sent ("phone_low,notifications:3"): 0 if it didn't, else its count (1 when none given).
+int data_icon(const char *name);
 
 // A slot's value as sent: SLOT_PHONE ("64", the phone's battery %) and SLOT_LAYOUT (README.md).
 const char *data_text(Slot slot);

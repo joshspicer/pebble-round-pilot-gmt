@@ -67,6 +67,7 @@ static void canvas_update(Layer *layer, GContext *ctx) {
     .obstructed = open.size.h < bounds.size.h,
     .hands_hidden = s_hide_timer != NULL,
     .lit = light_is_on(),
+    .quiet = quiet_time_is_active(),
   };
   memcpy(st.layout, s_layout, sizeof(s_layout));
   draw_face(ctx, bounds, &st);

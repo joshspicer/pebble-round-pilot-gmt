@@ -31,6 +31,7 @@ typedef struct FaceState {
   bool obstructed;          // the system covers part of the screen (layer_get_unobstructed_bounds)
   bool hands_hidden;        // the hands step aside for a moment (a gesture: main.c toggle_hands)
   bool lit;                 // the backlight is on (light_is_on)
+  bool quiet;               // Quiet Time is on (quiet_time_is_active)
 } FaceState;
 
 void draw_init(void);

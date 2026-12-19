@@ -3,11 +3,16 @@
 // { instances: [{ instanceId, properties: { <name>: { <shape>: … } } }] }
 // (developer.repebble.com/guides/communication/using-pebblekit-js "Plugins", /guides/plugins/preview).
 //   calendar/event       the card's events (needs the Calendar permission; the next 10 by default)
-//   phone/phone_state    battery_level, for the low-phone-battery icon (steps of 5 % on iOS)
+//   phone/phone_state    battery_level, for the low-phone-battery icon (steps of 5 % on iOS); wifi and
+//                        mobile_data, for the offline icon
+//   notifications/notification   what's in the phone's notification shade, for the notifications icon's
+//                        count (needs the Notifications permission)
+//   music/track          playing, for the music icon (needs the ReadMusic permission)
 //   preferences/units    the user's temperature unit ("°C" / "°F"), no permission
 // Property shapes as the SDK emulator's model of the Pebble app serves them (pypkjs/plugins/builtin.py):
 //   calendar/event     name {shortText}, starts_at {timestamp: {value: epoch s}}, all_day {boolean: {value}}
-//   phone/phone_state  battery_level {numericValue: {value: 0–100, unit: "%"}}
+//   phone/phone_state  battery_level {numericValue: {value: 0–100, unit: "%"}}, wifi and mobile_data {boolean}
+//   music/track        playing {boolean}
 //   preferences/units  temperature {shortText: {text: "°C"}}
 // Older Pebble apps don't have subscribeToSource (the SDK 4.44 emulator does): then nothing here runs and the
 // event pill and card stay hidden.
@@ -16,12 +21,13 @@ var pills = require('./pills');
 var PHONE_LOW = 20;     // percent: the low-phone-battery icon from here
 var EVENT_TITLE = 36;   // characters kept per title: the watch cuts it to fit ("…"); values must fit 255 bytes
 
-var state = { events: null, phoneBattery: null, fahrenheit: null };
+var state = { events: null, phoneBattery: null, offline: false, notifications: 0, playing: false, fahrenheit: null };
 
 function text(p) { return p && (p.shortText || p.longText) ? (p.shortText || p.longText).text : null; }
 function number(p) { return p && p.numericValue ? p.numericValue.value : null; }
 function time(p) { return p && p.timestamp ? p.timestamp.value : null; }
 function flag(p) { return !!(p && p.boolean && p.boolean.value); }
+function known(p) { return !!(p && p.boolean); }
 
 // calendar/event instances → [start, title]: timed events still to come, soonest first.
 function events(instances, now) {
@@ -50,13 +56,30 @@ function subscribe(onChange) {
     onError: onError('units')
   });
   Pebble.subscribeToSource({
-    category: 'phone', item: 'phone_state', properties: ['battery_level'],
+    category: 'phone', item: 'phone_state', properties: ['battery_level', 'wifi', 'mobile_data'],
     onData: function (env) {
-      var i = env && env.instances && env.instances[0];
-      var b = i && number((i.properties || {}).battery_level);
-      if (typeof b === 'number') { state.phoneBattery = b; onChange('icons'); }
+      var p = (env && env.instances && env.instances[0] || {}).properties || {};
+      var b = number(p.battery_level);
+      if (typeof b === 'number') state.phoneBattery = b;
+      // Offline only when the phone says so for both: a missing reading isn't a dropped connection.
+      state.offline = known(p.wifi) && known(p.mobile_data) && !flag(p.wifi) && !flag(p.mobile_data);
+      onChange('icons');
     },
     onError: onError('phone')
+  });
+  Pebble.subscribeToSource({
+    category: 'notifications', item: 'notification', properties: ['app'],
+    onData: function (env) { state.notifications = (env && env.instances || []).length; onChange('icons'); },
+    onError: onError('notifications')
+  });
+  Pebble.subscribeToSource({
+    category: 'music', item: 'track', properties: ['playing'],
+    onData: function (env) {
+      var i = env && env.instances && env.instances[0];
+      state.playing = flag(i && (i.properties || {}).playing);
+      onChange('icons');
+    },
+    onError: onError('music')
   });
   Pebble.subscribeToSource({
     category: 'calendar', item: 'event', properties: ['name', 'starts_at', 'all_day'],
@@ -70,7 +93,15 @@ function subscribe(onChange) {
 function eventsText(now) {
   return state.events ? pills.encode(state.events.filter(function (e) { return e[0] > now; })) : null;
 }
-function icons() { return state.phoneBattery !== null && state.phoneBattery <= PHONE_LOW ? 'phone_low' : ''; }
+// The phone's status icons, as the watch reads them (README.md `ICONS`): "phone_low,notifications:3,music".
+function icons() {
+  var out = [];
+  if (state.phoneBattery !== null && state.phoneBattery <= PHONE_LOW) out.push('phone_low');
+  if (state.notifications) out.push('notifications:' + state.notifications);
+  if (state.offline) out.push('offline');
+  if (state.playing) out.push('music');
+  return out.join(',');
+}
 function fahrenheit() { return state.fahrenheit; }
 // The phone's battery as the watch wants it: "64", or "" before the source has answered.
 function phoneBattery() { return state.phoneBattery === null ? '' : String(Math.round(state.phoneBattery)); }
