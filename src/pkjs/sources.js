@@ -9,8 +9,8 @@
 //   calendar/event     name {shortText}, starts_at {timestamp: {value: epoch s}}, all_day {boolean: {value}}
 //   phone/phone_state  battery_level {numericValue: {value: 0–100, unit: "%"}}
 //   preferences/units  temperature {shortText: {text: "°C"}}
-// Older Pebble apps don't have subscribeToSource (the SDK 4.44 emulator does): then nothing here runs and the face
-// shows sunrise and sunset on its card, as before.
+// Older Pebble apps don't have subscribeToSource (the SDK 4.44 emulator does): then nothing here runs and the
+// event pill and card stay hidden.
 var pills = require('./pills');
 
 var PHONE_LOW = 20;     // percent: the low-phone-battery icon from here

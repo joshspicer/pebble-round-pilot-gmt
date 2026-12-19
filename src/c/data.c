@@ -78,13 +78,7 @@ void data_pill(Slot slot, bool more, time_t now, char *out, size_t size) {
   if (!out[0]) each_line(s_slots[slot], pill_line, &c);
 }
 
-// Local day number of unix seconds t (localtime applies the watch's own time zone).
-static int local_day(time_t t) {
-  struct tm *tm = localtime(&t);
-  return tm->tm_year * 400 + tm->tm_yday;
-}
-
-typedef struct { time_t now; Event found[3]; int count; } EventCtx;
+typedef struct { time_t now; Event found[2]; int count; } EventCtx;
 
 static bool event_line(time_t at, const char *text, size_t len, void *ctx) {
   EventCtx *c = ctx;
@@ -94,7 +88,7 @@ static bool event_line(time_t at, const char *text, size_t len, void *ctx) {
   size_t n = len < sizeof(e->title) - 1 ? len : sizeof(e->title) - 1;
   memcpy(e->title, text, n);
   e->title[n] = '\0';
-  return c->count < 3;
+  return c->count < 2;
 }
 
 typedef struct { time_t now; time_t rise, set; } NextSunCtx;
@@ -114,37 +108,14 @@ void data_next_sun(time_t now, time_t *rise, time_t *set) {
   *set = c.set;
 }
 
-typedef struct { time_t now; int today; bool event_today; bool have_any; Event sun; bool found; } SunCtx;
-
-static bool sun_line(time_t at, const char *text, size_t len, void *ctx) {
-  SunCtx *c = ctx;
-  if (at <= c->now || c->event_today) return true;
-  if (local_day(at) != c->today && c->have_any) return true;
-  c->sun.start = at;
-  size_t n = len < sizeof(c->sun.title) - 1 ? len : sizeof(c->sun.title) - 1;
-  memcpy(c->sun.title, text, n);
-  c->sun.title[n] = '\0';
-  c->found = true;
-  return false;
-}
-
 bool data_event(time_t now, int skip, Event *out) {
   EventCtx ec = { .now = now };
   each_line(s_slots[SLOT_EVENTS], event_line, &ec);
-  int today = local_day(now);
-  SunCtx sc = { .now = now, .today = today, .event_today = ec.count && local_day(ec.found[0].start) == today,
-                .have_any = ec.count > 0 };
-  each_line(s_slots[SLOT_SUN], sun_line, &sc);
-  if (sc.found) {
-    // Today's sunrise or sunset goes first; with no events at all, the next one is the only entry.
-    if (ec.count == 3) ec.count = 2;
-    memmove(&ec.found[1], &ec.found[0], ec.count * sizeof(Event));
-    ec.found[0] = sc.sun;
-    ec.count++;
-  }
-  if (skip < ec.count) { *out = ec.found[skip]; return true; }
-  if (ec.count) { *out = ec.found[0]; return true; }
-  return false;
+  int soon = 0;
+  while (soon < ec.count && ec.found[soon].start - now <= EVENT_AHEAD) soon++;
+  if (!soon) return false;
+  *out = ec.found[skip < soon ? skip : 0];
+  return true;
 }
 
 void data_zone(time_t now, char *label, size_t size, int *offset) {

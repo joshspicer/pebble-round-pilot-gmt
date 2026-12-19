@@ -33,7 +33,7 @@ function message(now) {
     RAIN2: pills.encode([[0, 'RAIN 80%'], [until, '']]),
     TEMP: pills.encode(pills.temperature('43°', 'CLOUDY', until)),
     TEMP2: pills.encode([[0, 'H47 L38'], [until, '']]),
-    EVENTS: pills.encode([[now + 5 * 3600 + 1200, 'Flight to Boise'], [now + 26 * 3600, 'Ground school']]),
+    EVENTS: pills.encode([[now + 5 * 3600 + 1200, 'Flight to Boise'], [now + 9 * 3600 + 1800, 'Ground school']]),
     SUN: pills.encode(sun(now)),
     TZ2: '',
     ICONS: 'phone_low',

@@ -30,7 +30,7 @@ var COMPS = [
     rest: ['43\u00b0 CLOUDY', '43\u00b0'], more: ['H47 L38'] },
   { id: 'sun', name: 'Sunrise and sunset', info: 'Time to the next', needs: 'forecast',
     rest: ['\u2191 07:53  \u2193 16:19', '\u2193 16:19'], more: ['SUNSET IN 2h 5m', 'SET 2h 5m', '2h 5m'] },
-  { id: 'event', name: 'Next event', info: 'The event after', needs: 'forecast',
+  { id: 'event', name: 'Next event', info: 'The event after',
     rest: ['16:00 Standup'], more: ['SAT 09:30 Design review'],
     card: { rest: ['16:00 in 5h 20m', 'Standup'], more: ['SAT 09:30', 'Design review'] } },
   { id: 'battery', name: 'Battery', info: 'Phone battery',

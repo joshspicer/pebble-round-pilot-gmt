@@ -2,7 +2,7 @@
 
 A GMT watchface with a pilot's briefing for **Pebble Round 2**: SDK platform `gabbro`, a 260 × 260 round
 screen with 64 colours ([hardware information][hw]). It starts simple: the date pill and the next-event card
-(sunrise or sunset when there's no event left today), with the second hand. The settings page fills the
+(when an event starts within 18 hours), with the second hand. The settings page fills the
 other spots (the airport pill with METAR category, ceiling, wind and the TAF's next category change; rain,
 temperature, wind, sunrise and sunset, battery, steps) and turns on the status icons.
 
@@ -69,7 +69,7 @@ with what has data, so nothing jumps when data comes and goes.
 | Rain | "RAIN 1h 40m", "RAIN 14:15", "NO RAIN" | "RAIN 80%" | pills |
 | Temperature | "43° CLOUDY" | "H47 L38" | pills |
 | Sunrise and sunset | both, with sun icons (the next one in a side pill) | "SUNSET IN 2h 5m" | pills |
-| Next event | "16:00 Standup" in a pill; the two-line card | the event after | pills, card |
+| Next event | "16:00 Standup" in a pill; the two-line card. Hidden unless one starts within 18 hours | the event after, if it's within 18 hours too | pills, card |
 | Battery | "WATCH 80%" ("CHARGING 80%") | "PHONE 64%" | pills |
 | Wind | "WIND 18012G20" from the airport's METAR ("18012G20" in a side pill) | the altimeter and the report's age, "A2995 · 12m" | pills |
 | Steps | "4,210 STEPS" (the watch's health tracking) | "3.4 KM · 210 KCAL" | pills |
@@ -87,7 +87,7 @@ How it's built:
 
 - **Plugin sources** (Pebble app 2.0, `Pebble.subscribeToSource`, `src/pkjs/sources.js`):
   - `calendar/event` fills the card with your next events. It needs the `Calendar` permission, which is
-    optional; without it, the card shows sunrise and sunset.
+    optional; without it, the card stays hidden.
   - `phone/phone_state` turns on the low-phone-battery icon at 20 % or less.
   - `preferences/units` uses the watch's own °F/°C setting.
   - Sources push their changes, so a new event or a battery drop reaches the watch without a refresh.
@@ -170,7 +170,7 @@ and stale reports ("KPAE -") change on time with the phone away. Each value is a
 | `RAIN`, `RAIN2` | "RAIN @1797480000" before a spell (`@unix`: the watch writes a clock time in its own zone and 12/24-hour style), "RAIN ~1797486000" during it (`~unix`: the watch counts down to it), "NO RAIN"; "RAIN 80%" |
 | `TEMP`, `TEMP2` | "43° CLOUDY" (the watch drops the sky word if it doesn't fit); "H47 L38" |
 | `EVENTS` | calendar events (`calendar/event`), `start\ttitle` lines, soonest first |
-| `SUN` | sunrises and sunsets in the same format, for the card when there's no event left today |
+| `SUN` | sunrises and sunsets in the same format, for the date's More Info and the Sunrise and sunset complication |
 | `TZ2` | second zone for the GMT hand: `LABEL\toffset\tuntil\tnext` (seconds east of UTC; switches at `until`). Empty: UTC |
 | `ICONS` | `alarm,focus,phone_low,watch_low`; the phone sends phone_low (`phone/phone_state`). The watch adds alarm (`alarm_service_peek_next`), watch_low (≤ 20 %, not charging) and no_phone (app disconnected) itself |
 | `PHONE` | the phone's battery, "64" (`phone/phone_state`), for the Battery complication's More Info |
