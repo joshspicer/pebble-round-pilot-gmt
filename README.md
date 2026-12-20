@@ -198,6 +198,10 @@ The phone side is PebbleKit JS (`src/pkjs`). It needs no API keys: Open-Meteo fo
 for the METAR and TAF. `pills.js` turns them into schedules; `tests/pills.test.js` covers it. Settings are on
 the face's settings page in the Pebble app.
 
+When an answer doesn't come (no signal, a server down), the last one from the same address stands in for up
+to a day (kept in the phone's localStorage), so the pills keep what they had rather than going blank. A
+kept METAR still shows its age and reads "KPAE -" once it's old.
+
 Calendar events and the phone's battery come from the Pebble app's plugin sources (above). The SDK 4.44
 emulator has them too, with made-up events, so you can try them there.
 

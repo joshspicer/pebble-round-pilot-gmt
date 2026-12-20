@@ -8,17 +8,35 @@ var demo = require('./demo');
 var sources = require('./sources');
 var catalog = require('./catalog');
 
+var KEPT_FOR = 24 * 3600; // a kept answer stands in this long
+
 function get(url, done) {
   var x = new XMLHttpRequest();
   x.open('GET', url, true);
   x.timeout = 20000;
-  x.onload = function () {
-    var body = null;
-    try { body = x.status === 200 && x.responseText ? JSON.parse(x.responseText) : null; } catch (e) { body = null; }
-    done(body);
-  };
+  x.onload = function () { done(x.status === 200 ? x.responseText : null); };
   x.onerror = x.ontimeout = function () { done(null); };
   x.send();
+}
+
+function parse(text) {
+  try { return text ? JSON.parse(text) : null; } catch (e) { return null; }
+}
+
+// `url`'s answer, kept in localStorage under `name`; when one doesn't come (no signal, a server down) the
+// last kept for the same URL stands in for a day, so the pills keep what they had rather than going blank.
+// A kept METAR still shows its age, and reads "KPAE -" once old (pills.js REPORT_MAX_AGE).
+function answer(name, url, done) {
+  get(url, function (text) {
+    var body = parse(text), now = Date.now() / 1000;
+    if (body) {
+      localStorage.setItem(name, JSON.stringify({ url: url, at: now, text: text }));
+      done(body);
+      return;
+    }
+    var kept = parse(localStorage.getItem(name));
+    done(kept && kept.url === url && now - kept.at < KEPT_FOR ? parse(kept.text) : null);
+  });
 }
 
 // Every key, so an emptied pill clears what the watch stored; `only` sends just the keys msg has (the
@@ -76,10 +94,10 @@ function weatherPills(w, msg, s) {
 // The airport's report with its TAF trend (null: none), then done(report).
 function airportReport(id, done) {
   if (!id) { done(null); return; }
-  get('https://aviationweather.gov/api/data/metar?ids=' + id + '&format=json', function (list) {
+  answer('metar', 'https://aviationweather.gov/api/data/metar?ids=' + id + '&format=json', function (list) {
     var r = list && list[0] ? pills.parseMetar(list[0]) : null;
     if (!r) { done(null); return; }
-    get('https://aviationweather.gov/api/data/taf?ids=' + id + '&format=json', function (taf) {
+    answer('taf', 'https://aviationweather.gov/api/data/taf?ids=' + id + '&format=json', function (taf) {
       if (taf && taf[0]) {
         var now = Date.now() / 1000, periods = taf[0].fcsts || [];
         r.trend = pills.trend(periods, r.category, now);
@@ -146,7 +164,7 @@ function refresh() {
     if (!forecast) { done(); return; }
     position(r, function (lat, lon) {
       if (lat === null) { done(); return; }
-      get(weatherURL(lat, lon, s.fahrenheit), function (w) {
+      answer('weather', weatherURL(lat, lon, s.fahrenheit), function (w) {
         if (w && w.current) weatherPills(w, msg, s);
         done();
       });
