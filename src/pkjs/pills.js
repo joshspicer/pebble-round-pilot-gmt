@@ -2,6 +2,7 @@
 // A schedule is [[unix seconds, text], …] in time order; the face shows the last entry whose time has come.
 // Pure functions (no Pebble APIs), so tests/pills.test.js runs them in node.
 
+var DA_SHOWN = 1000;       // feet above the field the density altitude must be to show (airportMore)
 var REPORT_MAX_AGE = 3300; // an airport report older than this reads "KPAE -" (METARs come hourly)
 var HORIZON = 6 * 3600;    // a TAF change counts if it starts within this
 
@@ -48,7 +49,7 @@ function parseMetar(m) {
     windDirection: typeof m.wdir === 'number' ? m.wdir : null, windSpeed: typeof m.wspd === 'number' ? m.wspd : null,
     windGust: typeof m.wgst === 'number' ? m.wgst : null, visibility: vis, ceiling: ceiling,
     ceilingCover: layer ? layer.cover : null, altimeter: m.altim, temperature: m.temp, dewpoint: m.dewp,
-    lat: m.lat, lon: m.lon, trend: null
+    elevation: typeof m.elev === 'number' ? m.elev / 0.3048 : null, lat: m.lat, lon: m.lon, trend: null
   };
 }
 
@@ -123,12 +124,14 @@ function airport(r, id) {
   return out;
 }
 
-// More Info: "KPAE ^<observed> · A2994 · 05/M02". The watch writes the report's age for ^ ("KPAE 12m") and
-// greys the line once it's old, so the details stay readable with their age.
+// More Info: "KPAE ^<observed> · A2994 · 05/M02", with "DA 3400" after the altimeter on a hot or high day.
+// The watch writes the report's age for ^ ("KPAE 12m"), greys the line once it's old, so the details stay
+// readable with their age, and drops parts from the end where it doesn't fit.
 function airportMore(r, id) {
   if (!r) return [];
   var parts = [id + ' ^' + r.observed];
   if (typeof r.altimeter === 'number') parts.push(altimeterText(r));
+  if (densityText(r)) parts.push(densityText(r));
   if (typeof r.temperature === 'number') {
     var c = function (v) { var x = Math.round(v); return (x < 0 ? 'M' : '') + pad(x, 2); };
     parts.push(c(r.temperature) + '/' + (typeof r.dewpoint === 'number' ? c(r.dewpoint) : ''));
@@ -137,6 +140,22 @@ function airportMore(r, id) {
 }
 
 // "A2995": hPa to inches of mercury, as US METARs give it.
+// Density altitude (ft), by the FAA's rules of thumb (Pilot's Handbook of Aeronautical Knowledge, FAA-H-8083-25,
+// ch. 4): pressure altitude is the field elevation plus 1,000 ft for each inch of mercury the altimeter
+// setting is below 29.92; density altitude adds 120 ft for each °C above the standard temperature there
+// (15 °C at sea level, 2 °C less each 1,000 ft). null without the elevation, altimeter or temperature.
+function densityAltitude(r) {
+  if (typeof r.elevation !== 'number' || typeof r.altimeter !== 'number' || typeof r.temperature !== 'number') return null;
+  var pressure = r.elevation + (29.92 - r.altimeter * 0.0295300) * 1000;
+  return pressure + 120 * (r.temperature - (15 - 2 * pressure / 1000));
+}
+
+// "DA 3400", only when the density altitude is at least DA_SHOWN above the field (a hot or high day).
+function densityText(r) {
+  var da = densityAltitude(r);
+  return da !== null && da - r.elevation >= DA_SHOWN ? 'DA ' + Math.round(da / 100) * 100 : '';
+}
+
 function altimeterText(r) { return 'A' + pad(Math.round(r.altimeter * 0.0295300 * 100), 4); }
 
 // The Wind complication: "WIND 18012G20", or "18012G20" where that doesn't fit (the watch takes the first
@@ -225,7 +244,7 @@ function encode(schedule) {
 function utf8Length(s) { return unescape(encodeURIComponent(s)).length; }
 
 module.exports = {
-  parseMetar: parseMetar, trend: trend, tape: tape, trendText: trendText, airport: airport, airportMore: airportMore,
+  parseMetar: parseMetar, densityAltitude: densityAltitude, trend: trend, tape: tape, trendText: trendText, airport: airport, airportMore: airportMore,
   ceilingText: ceilingText, windText: windText, wind: wind, windMore: windMore, temperature: temperature, rain: rain, rainWindows: rainWindows,
   watchText: watchText, encode: encode, utf8Length: utf8Length
 };

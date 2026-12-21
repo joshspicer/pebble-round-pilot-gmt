@@ -50,6 +50,18 @@ test('altimeter, temperatures, wind and ceiling', function () {
   assert.strictEqual(p.ceilingText(p.parseMetar({ fltCat: 'LIFR', clouds: [{ cover: 'OVX', base: 200 }] })), 'VV002');
 });
 
+test('density altitude: shown on a hot or high day, after the altimeter', function () {
+  // 5,000 ft (1,524 m), 29.92 inHg (1013.2 hPa), 30 °C: standard there is 5 °C, so 5,000 + 120 × 25 = 8,000 ft.
+  var hot = p.parseMetar({ icaoId: 'KXYZ', obsTime: 1, elev: 1524, altim: 1013.2, temp: 30, dewp: 2 });
+  assert.ok(Math.abs(p.densityAltitude(hot) - 8000) < 20);
+  assert.deepStrictEqual(p.airportMore(hot, 'KXYZ'), [[0, 'KXYZ ^1 · A2992 · DA 8000 · 30/02']]);
+  // A standard day at sea level: no more than the field, so not shown; no elevation, none worked out.
+  var standard = p.parseMetar({ obsTime: 1, elev: 0, altim: 1013.2, temp: 15, dewp: 2 });
+  assert.ok(Math.abs(p.densityAltitude(standard)) < 20);
+  assert.deepStrictEqual(p.airportMore(standard, 'KSTD'), [[0, 'KSTD ^1 · A2992 · 15/02']]);
+  assert.strictEqual(p.densityAltitude(p.parseMetar({ altim: 1013, temp: 30 })), null);
+});
+
 test('temperature keeps the sky for the watch to fit', function () {
   assert.deepStrictEqual(texts(p.temperature('43°', 'CLOUDY', 9)), ['43° CLOUDY', '']);
   assert.deepStrictEqual(texts(p.temperature('43°', '', 9)), ['43°', '']);

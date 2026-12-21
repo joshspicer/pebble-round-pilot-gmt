@@ -38,7 +38,9 @@ temperature, wind, sunrise and sunset, battery, steps) and turns on the status i
   icons show: what the phone sent is out of date (`src/c/icons.c`).
 - **More Info** changes every pill, so it's clear you're in it. The date pill shows the next sunrise and
   sunset. The airport pill shows the report's age, altimeter and temperature/dew point
-  ("KPAE 12m · A2995 · 05/03"), grey once the report is over 55 minutes old. The rain pill shows the
+  ("KPAE 12m · A2995 · 05/03"), grey once the report is over 55 minutes old. On a hot or high day, when
+  the density altitude is 1,000 ft or more above the field, it follows the altimeter ("A2992 · DA 8000",
+  by the FAA's rules of thumb). The rain pill shows the
   chance of rain, the temperature pill the high and low, and the card the event after next. It also asks
   the phone for fresh data, and lasts a minute or until the gesture again.
 - **The ring has four styles** (settings page, Ring). Blue is always GMT, amber the hour and minute hands'
@@ -71,7 +73,7 @@ with what has data, so nothing jumps when data comes and goes.
 | Complication | At rest | More Info | Spots |
 |---|---|---|---|
 | Date | "FRI 18" ("FRI 18 · LON" with a second zone) | the next sunrise and sunset | pills |
-| Airport weather | "MVFR · BKN029 > IFR 19Z" in flight-category colours | "KPAE 12m · A2995 · 05/03" | pills |
+| Airport weather | "MVFR · BKN029 > IFR 19Z" in flight-category colours | "KPAE 12m · A2995 · 05/03", with "DA 8000" on a hot or high day | pills |
 | Rain | "RAIN 1h 40m", "RAIN 14:15"; hidden when dry | "RAIN 80%"; hidden at 0% | pills |
 | Temperature | "43° CLOUDY" | "H47 L38" | pills |
 | Sunrise and sunset | both, with sun icons (the next one in a side pill) | "SUNSET IN 2h 5m" | pills |
