@@ -121,8 +121,9 @@ function pageScript(CAT, S) {
     var gmt = gmtAngle(), gmtHour = Math.floor(gmt / 15) || 24;
     for (var h = 1; h <= 24; h++) {
       var a = h / 24 * 2 * Math.PI, n, r = 123;
-      if (ring === 'gmt' ? h % 2 === 0 : h === gmtHour) {
-        n = el('div', 'num' + (ring === 'gmt' ? '' : ' gmt'), String(h));
+      var now = h === gmtHour && (ring !== 'gmt' || time === 'digital');
+      if (now || (ring === 'gmt' && h % 2 === 0)) {
+        n = el('div', 'num' + (now ? ' gmt' : ''), String(h));
         r = 119;
       } else if (ring === 'local_ticks' && h % 2 === 0) {
         n = el('div', 'num tick');
@@ -189,8 +190,7 @@ function pageScript(CAT, S) {
       face.appendChild(d);
     }
     var color = CAT.HANDS.filter(function (h) { return h.id === hands; })[0].at;
-    if (time === 'digital') { // the digits as draw.c time_row has them, and the GMT hand's tip
-      dot(gmt, 109, 3, '#00aaff');
+    if (time === 'digital') { // the digits as draw.c time_row has them
       var row = el('div', 'time', '10:08'), zone = el('span', '', 'GMT');
       row.style.cssText = 'top:' + 84 * k + 'px;height:' + 44 * k + 'px;gap:' + 8 * k + 'px;color:' + color + ';font-size:' + 46 * k + 'px';
       zone.style.fontSize = px + 'px';

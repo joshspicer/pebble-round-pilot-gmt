@@ -58,8 +58,8 @@ temperature, wind, sunrise and sunset, battery, steps) and turns on the status i
   12-hour dial, as ticks or numerals at every other dot, with the GMT hour's numeral still showing (it takes
   the place of a local mark it lands on). The dots for every hour stay in all of them.
 - **Or big digits** (settings page, The time): the time in the largest number font that fits any time
-  (`src/c/digits.c`), in the hands' colour, with the GMT time beside it in the GMT hand's blue. On the ring, a dot
-  still shows where the GMT hand would point. The spots stack in rows around the digits, and rows with nothing in them
+  (`src/c/digits.c`), in the hands' colour, with the GMT time beside it in the GMT hand's blue. The ring lights
+  the current GMT hour's numeral. The spots stack in rows around the digits, and rows with nothing in them
   close up. The face redraws once a minute, and there are no hands to hide, so that gesture is off.
 - **Hands for a glance without the backlight** (settings page, Hands). Unlit, the screen shows by the
   light it reflects, and amber (FFAA00) reflects no blue and only part of the green, so it
