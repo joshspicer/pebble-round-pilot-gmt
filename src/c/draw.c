@@ -4,6 +4,7 @@
 #include "icons.h"
 #include "palette.h"
 #include "text.h"
+#include "trip.h"
 #include <string.h>
 
 // The layout on a 260 × 260 round screen (gabbro,
@@ -81,11 +82,17 @@ static void pill(GContext *ctx, Spot s, const FaceState *st, const Palette *pal)
 }
 
 // The next event: "22:08 in 5h 20m" today or "FRI 18:48" later, over its title. A long title drops to the
-// smaller font before it's cut ("…"). More Info: the event after.
+// smaller font before it's cut ("…"). More Info: the event after, or for a trip its airports' forecasts (trip.c).
 static void card(GContext *ctx, const FaceState *st, const Palette *pal) {
   Event e;
-  if (!data_event(st->now, st->more ? 1 : 0, &e)) return;
+  if (!data_event(st->now, 0, &e)) return;
   GRect r = spot_box(SPOT_CARD, st);
+  int title_room = r.size.w - 2 * PAD;
+  const GRect rows[] = { GRect(r.origin.x + PAD, r.origin.y + 2, title_room, 20),
+                         GRect(r.origin.x + PAD, r.origin.y + 20, title_room, 28) };
+  Leg leg;
+  bool trip = st->more && data_leg(e.start, 0, &leg);
+  if (st->more && !trip) data_event(st->now, 1, &e);
   char when[32], clock[8];
   text_clock(e.start, clock, sizeof(clock));
   struct tm now = *localtime(&st->now);
@@ -100,13 +107,13 @@ static void card(GContext *ctx, const FaceState *st, const Palette *pal) {
     for (char *c = when; *c; c++) if (*c >= 'a' && *c <= 'z') *c -= 32;
     strncat(when, clock, sizeof(when) - strlen(when) - 1);
   }
-  int title_room = r.size.w - 2 * PAD;
   GFont title = text_w(e.title, text_title()) <= title_room ? text_title() : text_small();
-  text_ellipsize(e.title, title, title_room);
   outline(ctx, r, 8, left <= SOON ? pal->soon : pal->outline);
+  int airports = trip ? trip_forecast(ctx, &e, rows, pal) : 0;
+  if (airports > 1) return; // both rows are taken
   graphics_context_set_text_color(ctx, pal->text);
-  text_in(ctx, when, text_small(), GRect(r.origin.x, r.origin.y + 2, r.size.w, 20));
-  text_in(ctx, e.title, title, GRect(r.origin.x, r.origin.y + 20, r.size.w, 28));
+  text_in(ctx, when, text_small(), rows[0]);
+  if (!airports) trip_title(ctx, &e, title, rows[1], pal);
 }
 
 // The hour and minute hands' colour; they never dim (palette.h).

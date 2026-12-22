@@ -20,6 +20,12 @@ test('airport schedule drops the trend then goes stale', function () {
   assert.deepStrictEqual(texts(p.airport(null, 'KXXX')), ['NO DATA']);
 });
 
+test('airport: a TAF change hours after the report goes stale still shows', function () {
+  var r = p.parseMetar({ icaoId: 'KPAE', obsTime: 1000000, fltCat: 'VFR', visib: 10, clouds: [] });
+  r.trend = { category: 'IFR', at: 1015200 }; // 18:00Z
+  assert.deepStrictEqual(p.airport(r, 'KPAE'), [[0, 'VFR > IFR 18Z'], [1003300, 'KPAE -']]);
+});
+
 test('TAF trend from a real forecast', function () {
   var per = function (from, change, clouds, visib) {
     var m = { timeFrom: from, visib: visib === undefined ? '6+' : visib, clouds: clouds };
@@ -38,6 +44,13 @@ test('TAF trend from a real forecast', function () {
   assert.deepStrictEqual(p.tape(periods, 'VFR', 1797465000, 1797552000),
     [[0, 'VFR'], [1797465600, 'MVFR'], [1797494400, 'IFR'], [1797552000, '']]);
   assert.deepStrictEqual(p.tape(periods, 'MVFR', 1797490000, 1797490500), [[0, 'MVFR'], [1797490500, '']]);
+  // A BECMG group that changes only the wind leaves the ceiling as it was: still IFR.
+  var windy = [{ timeFrom: 0, timeTo: 9000, visib: 6, clouds: [{ cover: 'OVC', base: 800 }] },
+    { timeFrom: 3000, timeTo: 4000, fcstChange: 'BECMG', wspd: 20 }];
+  assert.strictEqual(p.trend(windy, 'IFR', 10), null);
+  assert.deepStrictEqual(p.tape(windy, 'IFR', 10, 9000), [[0, 'IFR'], [9000, '']]);
+  // A report better than the forecast stands for its hour, then the forecast does.
+  assert.deepStrictEqual(p.tape(windy, 'VFR', 10, 9000, 2000), [[0, 'VFR'], [2000, 'IFR'], [9000, '']]);
 });
 
 test('altimeter, temperatures, wind and ceiling', function () {

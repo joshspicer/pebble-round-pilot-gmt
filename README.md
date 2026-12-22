@@ -36,12 +36,22 @@ temperature, wind, sunrise and sunset, battery, steps) and turns on the status i
   Wi-Fi or mobile data, so the briefing can't refresh), and music playing. When more show than fit between
   the 14 and 10 numerals, the last ones give way. While the phone is disconnected, only the watch's own
   icons show: what the phone sent is out of date (`src/c/icons.c`).
+- **Trips** (`src/pkjs/trips.js`, `src/c/trip.c`): an event on the card whose title names airports ("Fly
+  KPAE-KBOI", "SEA to BOI") has each code in the colour of its forecast flight category for then: where it
+  leaves from, around the start; where it ends up, around the end. It's the worst from an hour before to an
+  hour after (the window of 14 CFR 91.169(b)(2)). A line under a code is a worse category that's possible
+  (TEMPO, PROB). More Info says it in words: "KPAE MVFR, maybe IFR". A code the forecast doesn't reach stays
+  plain. A code counts in a route, or on its own when it starts with the same letter as your airport's, since
+  many are words too (SAVE, HEAT); the codes known are the airports with a TAF (`src/pkjs/airports.js`,
+  written by `tools/airports.py`). Titles are read on the phone; only the codes are looked up. It's a glance
+  at the weather, not a briefing.
 - **More Info** changes every pill, so it's clear you're in it. The date pill shows the next sunrise and
   sunset. The airport pill shows the report's age, altimeter and temperature/dew point
   ("KPAE 12m · A2995 · 05/03"), grey once the report is over 55 minutes old. On a hot or high day, when
   the density altitude is 1,000 ft or more above the field, it follows the altimeter ("A2992 · DA 8000",
   by the FAA's rules of thumb). The rain pill shows the
-  chance of rain, the temperature pill the high and low, and the card the event after next. It also asks
+  chance of rain, the temperature pill the high and low, and the card the event after next (or for a trip,
+  its airports' forecasts). It also asks
   the phone for fresh data, and lasts a minute or until the gesture again.
 - **The ring has four styles** (settings page, Ring). Blue is always GMT, amber the hour and minute hands'
   12-hour dial: the 24-hour GMT ring; GMT with only the current hour's numeral (the one you read); or a local
@@ -192,7 +202,8 @@ and stale reports ("KPAE -") change on time with the phone away. Each value is a
 | `LAYOUT` | each spot's complication, top to bottom: "date,airport,rain,temp,event" (`catalog.js`; "" leaves a spot empty) |
 | `OPTIONS` | the settings page's switches as bits: 1 second hand, 2 bolder hands, 4 status icons; then two bits each for the ring's style at 8 (0 24-hour GMT, 1 current GMT hour only, 2 12-hour ticks, 3 12-hour numerals), More Info's gesture at 32 and hiding's at 128 (0 two flicks, 1 three flicks, 2 off), and the hands' colour at 512 (0 amber, 1 yellow, 2 white, 3 white while the light is off) |
 | `WIND`, `WIND2` | "WIND 18012G20\|18012G20", then "WIND -" once the report is out of date; "A2995 · ^<observed>\|A2995". After a `\|` come shorter wordings, longest first: the watch shows the first that fits (`comps.c` slot_piece) |
-| `TAPE` | the Forecast tape: flight categories as `start\tCATEGORY` lines, the report's category from 0 and each main-line TAF change (base, FM, BECMG; not TEMPO or PROB) after it, then `validTo\t` where the forecast ends. Empty: no TAF |
+| `TRIPS` | the forecasts for events that name airports, at the event's start: `KPAE:MVFR/IFR KBOI:VFR` (MVFR, maybe IFR), nothing after the colon for none |
+| `TAPE` | the Forecast tape: flight categories as `start\tCATEGORY` lines, the report's category from 0, the TAF's from an hour after the report, and each main-line TAF change (base, FM, BECMG; not TEMPO or PROB) after it, then `validTo\t` where the forecast ends. Empty: no TAF |
 | `REFRESH` | watch → phone: send everything again (every 30 minutes, with More Info, on reconnect) |
 
 The phone side is PebbleKit JS (`src/pkjs`). It needs no API keys: Open-Meteo for temperature, sky, the

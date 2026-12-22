@@ -10,7 +10,8 @@
 //   music/track          playing, for the music icon (needs the ReadMusic permission)
 //   preferences/units    the user's temperature unit ("°C" / "°F"), no permission
 // Property shapes as the SDK emulator's model of the Pebble app serves them (pypkjs/plugins/builtin.py):
-//   calendar/event     name {shortText}, starts_at {timestamp: {value: epoch s}}, all_day {boolean: {value}}
+//   calendar/event     name {shortText}, starts_at and ends_at {timestamp: {value: epoch s}},
+//                      all_day {boolean: {value}}
 //   phone/phone_state  battery_level {numericValue: {value: 0–100, unit: "%"}}, wifi and mobile_data {boolean}
 //   music/track        playing {boolean}
 //   preferences/units  temperature {shortText: {text: "°C"}}
@@ -29,13 +30,14 @@ function time(p) { return p && p.timestamp ? p.timestamp.value : null; }
 function flag(p) { return !!(p && p.boolean && p.boolean.value); }
 function known(p) { return !!(p && p.boolean); }
 
-// calendar/event instances → [start, title]: timed events still to come, soonest first.
+// calendar/event instances → [start, title, end]: timed events still to come, soonest first.
 function events(instances, now) {
   var out = [];
   (instances || []).forEach(function (inst) {
     var p = inst.properties || {}, start = time(p.starts_at);
     if (flag(p.all_day) || !start || start <= now) return; // all-day: no time to count down to
-    out.push([start, String(text(p.name) || 'Event').replace(/[\t\n]/g, ' ').substring(0, EVENT_TITLE)]);
+    out.push([start, String(text(p.name) || 'Event').replace(/[\t\n]/g, ' ').substring(0, EVENT_TITLE),
+      time(p.ends_at) || start]);
   });
   out.sort(function (a, b) { return a[0] - b[0]; });
   return out;
@@ -82,7 +84,7 @@ function subscribe(onChange) {
     onError: onError('music')
   });
   Pebble.subscribeToSource({
-    category: 'calendar', item: 'event', properties: ['name', 'starts_at', 'all_day'],
+    category: 'calendar', item: 'event', properties: ['name', 'starts_at', 'ends_at', 'all_day'],
     onData: function (env) { state.events = events(env && env.instances, Date.now() / 1000); onChange('events'); },
     onError: onError('calendar')
   });
@@ -93,6 +95,8 @@ function subscribe(onChange) {
 function eventsText(now) {
   return state.events ? pills.encode(state.events.filter(function (e) { return e[0] > now; })) : null;
 }
+// The events [start, title, end], for the trips; null while the source hasn't answered.
+function list() { return state.events; }
 // The phone's status icons, as the watch reads them (README.md `ICONS`): "phone_low,notifications:3,music".
 function icons() {
   var out = [];
@@ -106,6 +110,6 @@ function fahrenheit() { return state.fahrenheit; }
 // The phone's battery as the watch wants it: "64", or "" before the source has answered.
 function phoneBattery() { return state.phoneBattery === null ? '' : String(Math.round(state.phoneBattery)); }
 
-module.exports = { subscribe: subscribe, eventsText: eventsText, icons: icons, fahrenheit: fahrenheit,
+module.exports = { subscribe: subscribe, eventsText: eventsText, list: list, icons: icons, fahrenheit: fahrenheit,
   phoneBattery: phoneBattery,
   events: events };

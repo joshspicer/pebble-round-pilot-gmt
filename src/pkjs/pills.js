@@ -2,6 +2,8 @@
 // A schedule is [[unix seconds, text], …] in time order; the face shows the last entry whose time has come.
 // Pure functions (no Pebble APIs), so tests/pills.test.js runs them in node.
 
+var taf = require('./taf');
+
 var DA_SHOWN = 1000;       // feet above the field the density altitude must be to show (airportMore)
 var REPORT_MAX_AGE = 3300; // an airport report older than this reads "KPAE -" (METARs come hourly)
 var HORIZON = 6 * 3600;    // a TAF change counts if it starts within this
@@ -66,14 +68,16 @@ function windText(r) {
   return dir + pad(r.windSpeed, 2) + (r.windGust ? 'G' + r.windGust : '');
 }
 
-// A TAF's main line (the base forecast, FM and BECMG; not TEMPO or PROB) as [{ at, category }], in time order.
-function mainLine(periods) {
-  return periods.filter(function (p) { return ['FM', 'BECMG', null, undefined].indexOf(p.fcstChange) >= 0; })
-    .map(function (p) {
-      var l = ceilingLayer(p);
-      return { at: p.timeFrom, category: flightCategory(l ? l.base : null, visibility(p)) };
-    })
-    .sort(function (a, b) { return a.at - b.at; });
+// A TAF's main line (taf.js periods: not TEMPO or PROB, and BECMG carrying on what it leaves out) as
+// [{ at, category }] in time order: at each group, each change, and `also` if given.
+function mainLine(groups, validTo, also) {
+  var periods = taf.periods({ fcsts: groups, validTimeTo: validTo }), at = periods.map(function (p) { return p.start; });
+  groups.forEach(function (g) { if (taf.MAIN.indexOf(g.fcstChange) >= 0) at.push(g.timeFrom); });
+  if (also) at.push(also);
+  return at.sort(function (a, b) { return a - b; }).map(function (t) {
+    var p = periods.filter(function (x) { return x.start <= t && !(x.end <= t); }).pop();
+    return p && { at: t, category: p.category };
+  }).filter(function (c) { return c; });
 }
 
 // The TAF's first main-line change to another category within the horizon.
@@ -86,11 +90,11 @@ function trend(periods, current, now) {
   return null;
 }
 
-// The forecast tape (TAPE): the report's category now, then each main-line change to another, until the
-// TAF's end, where the tape stops ("").
-function tape(periods, current, now, validTo) {
+// The forecast tape (TAPE): the report's category now, the TAF's once the report's hour is up (`until`), then
+// each main-line change to another, until the TAF's end, where the tape stops ("").
+function tape(periods, current, now, validTo, until) {
   var out = [[0, current]];
-  mainLine(periods).forEach(function (c) {
+  mainLine(periods, validTo, until).forEach(function (c) {
     if (c.at > now && (!validTo || c.at < validTo) && c.category !== out[out.length - 1][1]) out.push([c.at, c.category]);
   });
   if (validTo) out.push([validTo, '']);
@@ -114,12 +118,8 @@ function airport(r, id) {
   if (!r) return [[0, 'NO DATA']];
   var stale = r.observed + REPORT_MAX_AGE, out = [];
   var line = function (t) { return airportLine(r.category, ceilingText(r), windText(r), t); };
-  if (r.trend && r.trend.at < stale) {
-    out.push([0, line(trendText(r.trend))]);
-    out.push([r.trend.at, line('')]);
-  } else {
-    out.push([0, line('')]);
-  }
+  out.push([0, line(r.trend ? trendText(r.trend) : '')]);
+  if (r.trend && r.trend.at < stale) out.push([r.trend.at, line('')]);
   out.push([stale, id + ' -']);
   return out;
 }

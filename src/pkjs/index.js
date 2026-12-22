@@ -7,6 +7,8 @@ var config = require('./config');
 var demo = require('./demo');
 var sources = require('./sources');
 var catalog = require('./catalog');
+var taf = require('./taf');
+var trips = require('./trips');
 
 var KEPT_FOR = 24 * 3600; // a kept answer stands in this long
 
@@ -14,7 +16,8 @@ function get(url, done) {
   var x = new XMLHttpRequest();
   x.open('GET', url, true);
   x.timeout = 20000;
-  x.onload = function () { done(x.status === 200 ? x.responseText : null); };
+  // 204 is aviationweather.gov's "none": no METAR from there.
+  x.onload = function () { done(x.status === 200 ? x.responseText : x.status === 204 ? '[]' : null); };
   x.onerror = x.ontimeout = function () { done(null); };
   x.send();
 }
@@ -42,7 +45,7 @@ function answer(name, url, done) {
 // Every key, so an emptied pill clears what the watch stored; `only` sends just the keys msg has (the
 // watch keeps each key on its own), for a calendar or battery update between refreshes.
 function send(msg, only) {
-  var keys = ['WX', 'WX2', 'RAIN', 'RAIN2', 'TEMP', 'TEMP2', 'EVENTS', 'SUN', 'TZ2', 'ICONS', 'PHONE', 'WIND', 'WIND2', 'TAPE'];
+  var keys = ['WX', 'WX2', 'RAIN', 'RAIN2', 'TEMP', 'TEMP2', 'EVENTS', 'TRIPS', 'SUN', 'TZ2', 'ICONS', 'PHONE', 'WIND', 'WIND2', 'TAPE'];
   var out = {};
   keys.forEach(function (k) { if (!only || msg[k] !== undefined) out[k] = msg[k] === undefined ? '' : msg[k]; });
   var s = config.load();
@@ -91,17 +94,41 @@ function weatherPills(w, msg, s) {
   msg.SUN = pills.encode(sun.filter(function (e) { return e[0] > now; }));
 }
 
+var reports = {}; // the trips' airports asked about: { KBOI: its periods (taf.js timeline) }
+
+// The trips in the events on the card (none if it isn't shown), and their forecasts as the watch takes them.
+function planned() {
+  var s = config.load();
+  return s.layout.card === 'event' ? trips.list(sources.list(), s.airport, Date.now() / 1000) : [];
+}
+function tripsText() { return pills.encode(trips.lines(trips.forecasts(planned(), reports, Date.now() / 1000))); }
+function unasked() { return trips.ids(planned()).some(function (id) { return !reports[id]; }); }
+
+// The METARs and TAFs of the trips' airports, into `reports`, then done(). Only the codes are sent.
+function tripReports(done) {
+  var ids = trips.ids(planned()), url = 'https://aviationweather.gov/api/data/';
+  if (!ids.length) { reports = {}; done(); return; }
+  answer('trip-metar', url + 'metar?ids=' + ids + '&format=json', function (metars) {
+    answer('trip-taf', url + 'taf?ids=' + ids + '&format=json', function (tafs) {
+      var of = function (list, id) { return (list || []).filter(function (r) { return r.icaoId === id; })[0]; };
+      reports = {};
+      ids.forEach(function (id) { reports[id] = taf.timeline(of(metars, id), of(tafs, id)); });
+      done();
+    });
+  });
+}
+
 // The airport's report with its TAF trend (null: none), then done(report).
 function airportReport(id, done) {
   if (!id) { done(null); return; }
   answer('metar', 'https://aviationweather.gov/api/data/metar?ids=' + id + '&format=json', function (list) {
     var r = list && list[0] ? pills.parseMetar(list[0]) : null;
     if (!r) { done(null); return; }
-    answer('taf', 'https://aviationweather.gov/api/data/taf?ids=' + id + '&format=json', function (taf) {
-      if (taf && taf[0]) {
-        var now = Date.now() / 1000, periods = taf[0].fcsts || [];
+    answer('taf', 'https://aviationweather.gov/api/data/taf?ids=' + id + '&format=json', function (tafs) {
+      if (tafs && tafs[0]) {
+        var now = Date.now() / 1000, periods = tafs[0].fcsts || [];
         r.trend = pills.trend(periods, r.category, now);
-        r.tape = pills.tape(periods, r.category, now, taf[0].validTimeTo);
+        r.tape = pills.tape(periods, r.category, now, tafs[0].validTimeTo, r.observed + 3600);
       }
       done(r);
     });
@@ -140,15 +167,19 @@ function refresh() {
   var f = sources.fahrenheit();
   s.fahrenheit = f === null ? s.fahrenheit : f;
   usedFahrenheit = s.fahrenheit;
-  var msg = {}, run = ++refreshes;
+  var msg = {}, run = ++refreshes, waiting = 2; // the pills and the trips
   // Events and the phone's battery are read when sending: the sources may answer while this fetches.
   var done = function () {
+    if (--waiting) return;
     if (run !== refreshes) return; // a newer refresh (a new unit, say) is under way: its result wins
     msg.EVENTS = sources.eventsText(Date.now() / 1000) || '';
+    msg.TRIPS = tripsText();
     msg.ICONS = sources.icons();
     msg.PHONE = sources.phoneBattery();
     send(msg);
+    if (unasked()) refresh(); // the calendar changed meanwhile
   };
+  tripReports(done);
   // Fetch only what some spot shows (catalog.js `needs`).
   var need = catalog.needs(s.layout);
   var airport = need.airport ? s.airport : '';
@@ -180,7 +211,8 @@ function sourceChanged(what) {
     if (usedFahrenheit !== null && sources.fahrenheit() !== usedFahrenheit) refresh();
     return;
   }
-  send({ EVENTS: sources.eventsText(Date.now() / 1000) || '', ICONS: sources.icons(), PHONE: sources.phoneBattery() },
+  if (what === 'events' && unasked()) refresh();
+  send({ EVENTS: sources.eventsText(Date.now() / 1000) || '', TRIPS: tripsText(), ICONS: sources.icons(), PHONE: sources.phoneBattery() },
     true);
 }
 

@@ -6,10 +6,11 @@ The hands come first: bold amber hour and minute hands, a blue GMT hand on a 24-
 - Rain: when it starts, or how long it will last.
 - Temperature and sky.
 - Your next calendar event with a countdown, when one is coming up in the next 18 hours.
+- Trips: put the airports in a calendar event ("Fly KPAE-KBOI") and each code takes the colour of its forecast flight category for that time.
 - Forecast tape: your airport's TAF as a strip of flight-category colours over the next 6 hours (More Info: the whole forecast), with Zulu hours and your next event.
 - Status icons: notifications waiting (with how many), Quiet Time, alarm, low phone or watch battery, charging, music playing, phone offline or disconnected.
 
-Flick your wrist twice for More Info (the first flick lights the screen, as usual): everything brightens and shows the report's age, altimeter, density altitude on a hot or high day, and temperature/dew point, today's high and low, the chance of rain, sunrise and sunset, and the event after next.
+Flick your wrist twice for More Info (the first flick lights the screen, as usual): everything brightens and shows the report's age, altimeter, density altitude on a hot or high day, and temperature/dew point, today's high and low, the chance of rain, sunrise and sunset, and the event after next, or your trip's forecasts.
 
 Hard to see the hands without the backlight? Make them yellow, white, or white only while the light is off, and bolder.
 
