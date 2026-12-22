@@ -13,6 +13,8 @@ The hands come first: bold amber hour and minute hands, a blue GMT hand on a 24-
 
 Flick your wrist twice for More Info (the first flick lights the screen, as usual): everything brightens and shows the report's age, altimeter, density altitude on a hot or high day, and temperature/dew point, today's high and low, the chance of rain, sunrise and sunset, and the event after next, or your trip's forecasts.
 
+Prefer digits? Switch the time to a big digital readout, with the GMT time in blue beside it and your complications stacked around it.
+
 Hard to see the hands without the backlight? Make them yellow, white, or white only while the light is off, and bolder.
 
 A hand in the way? Flick three times and the hands step aside for five seconds, so you can read everything under them. You can swap the two gestures, or turn either off.

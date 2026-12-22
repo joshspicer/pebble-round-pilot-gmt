@@ -168,6 +168,7 @@ test('settings: defaults, choices, and the watch\'s OPTIONS bits', function () {
   // Each list is in its watch enum's order.
   assert.deepStrictEqual(order(h, 'RingStyle', 'RING_'), catalog.RINGS.map(function (r) { return r.id; }));
   assert.deepStrictEqual(order(d, 'Gesture', 'GESTURE_'), catalog.GESTURES.map(function (r) { return r.id; }));
+  assert.deepStrictEqual(order(d, 'TimeStyle', 'TIME_'), catalog.TIMES.map(function (r) { return r.id; }));
   assert.deepStrictEqual(order(d, 'HandColor', 'HANDS_'), catalog.HANDS.map(function (r) { return r.id; }));
   // A new install: the date and the next event; seconds; two flicks for More Info, three to hide the hands.
   localStorage.s = {};
@@ -175,18 +176,19 @@ test('settings: defaults, choices, and the watch\'s OPTIONS bits', function () {
   assert.strictEqual(catalog.layoutText(s.layout), 'date,,,,event');
   assert.strictEqual(config.options(s), 1 | 0 << shift('OPT_MORE_SHIFT') | 1 << shift('OPT_HIDE_SHIFT'));
   // Each choice lands at its draw.h shift.
-  config.save(encodeURIComponent(JSON.stringify({ ring: 'local_numerals', hands: 'auto', bold: true,
+  config.save(encodeURIComponent(JSON.stringify({ ring: 'local_numerals', time: 'digital', hands: 'auto', bold: true,
     more: 'off', hide: 'two_flicks' })));
   var bits = config.options(config.load());
   assert.strictEqual(bits >> shift('OPT_RING_SHIFT') & 3, 3);
   assert.strictEqual(bits >> shift('OPT_HANDS_SHIFT') & 3, 3);
+  assert.strictEqual(bits >> shift('OPT_TIME_SHIFT') & 1, 1);
   assert.strictEqual(bits >> shift('OPT_MORE_SHIFT') & 3, 2);
   assert.strictEqual(bits >> shift('OPT_HIDE_SHIFT') & 3, 0);
   assert.strictEqual(bits & shift('OPT_BOLD'), shift('OPT_BOLD'));
   // Unknown values go back to the defaults (as do settings saved by older versions); one gesture, one action.
-  config.save(encodeURIComponent(JSON.stringify({ ring: 'sundial', hands: 'neon', more: 'swipe', hide: 'hold' })));
+  config.save(encodeURIComponent(JSON.stringify({ ring: 'sundial', time: 'binary', hands: 'neon', more: 'swipe', hide: 'hold' })));
   s = config.load();
-  assert.deepStrictEqual([s.ring, s.hands, s.more, s.hide], ['gmt', 'amber', 'two_flicks', 'three_flicks']);
+  assert.deepStrictEqual([s.ring, s.time, s.hands, s.more, s.hide], ['gmt', 'analog', 'amber', 'two_flicks', 'three_flicks']);
   assert.strictEqual(s.limit, 0);
   config.save(encodeURIComponent(JSON.stringify({ limit: '15', more: 'three_flicks', hide: 'three_flicks' })));
   assert.strictEqual(config.load().limit, 15); // the page's menu gives text
@@ -220,6 +222,12 @@ test('catalog: what each layout fetches, and what fits where', function () {
     if (!spot.grows) assert.ok(inC(spot.box), spot.id);
     if (spot.settles) assert.ok(inC(spot.settles.box), spot.id + ' settles');
   });
+  // And in digits, its rows with every spot in use, from the top of the stack to its bottom.
+  var def = function (name) { return +draw.match(new RegExp('#define ' + name + ' (\\d+)'))[1]; };
+  var heights = draw.match(/kRowH\[ROW_COUNT\] = \{([^}]*)\}/)[1].split(',').map(function (h) { return +h || def(h.trim()); });
+  var sum = heights.reduce(function (a, b) { return a + b; }), gap = (def('STACK_BOTTOM') - def('STACK_TOP') - sum) / 4;
+  var y = def('STACK_TOP'), tops = heights.map(function (h) { var at = y; y += h + gap; return at; });
+  assert.deepStrictEqual(catalog.SPOTS.map(function (s) { return s.digital[1]; }), [tops[0], tops[1], tops[3], tops[3], tops[4]]);
 });
 
 test('settings page: a data URL whose script runs', function () {

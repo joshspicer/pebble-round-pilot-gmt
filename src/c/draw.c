@@ -1,5 +1,6 @@
 #include "draw.h"
 #include "data.h"
+#include "digits.h"
 #include "hands.h"
 #include "icons.h"
 #include "palette.h"
@@ -39,6 +40,20 @@ static const Settle kSettle[] = {
   { SPOT_TOP, { SPOT_WIDE, SPOT_WIDE }, {{45, 52}, {170, PILL_H}} }, // halfway down to the wide row
   { SPOT_CARD, { SPOT_LEFT, SPOT_RIGHT }, {{42, 153}, {176, 50}} },
 };
+// With the time in digits the spots stack in rows instead, the digits between the wide pill and the side pills
+// (catalog.js `digital` has them with every spot in use). Rows with no spot in use close up, and the stack
+// centres on the screen as far as the status icons under it allow.
+typedef enum { ROW_TOP, ROW_WIDE, ROW_TIME, ROW_SIDES, ROW_CARD, ROW_COUNT } Row;
+static const uint8_t kRowH[ROW_COUNT] = { PILL_H, PILL_H, 44, PILL_H, 50 };
+static const uint8_t kRow[SPOT_COUNT] = { ROW_TOP, ROW_WIDE, ROW_SIDES, ROW_SIDES, ROW_CARD };
+#define STACK_TOP 24
+#define STACK_BOTTOM 212
+#define GAP_MAX 8
+#define SIDE_IN 11          // the side pills this much nearer each other: there's no hub between them
+#define REACH 113           // px from the centre a row may reach, clear of the ring's numerals
+#define TIME_REACH 118      // the digits a little further: they pass between the numerals
+#define ZONE_GAP 8          // between the digits and the GMT time
+#define ZONE_LINE 20        // the GMT time's two lines, each this high
 #define ICON_Y 222
 #define SOON (15 * 60)      // the card turns amber this close to its event
 
@@ -50,9 +65,61 @@ static void outline(GContext *ctx, GRect r, int radius, GColor c) {
   graphics_draw_round_rect(ctx, r, radius);
 }
 
+static bool digital(const FaceState *st) { return (st->options >> OPT_TIME_SHIFT & OPT_TIME_MASK) == TIME_DIGITAL; }
+
+static int isqrt(int n) {
+  int r = 0;
+  while ((r + 1) * (r + 1) <= n) r++;
+  return r;
+}
+
+static bool row_used(Row row, const FaceState *st) {
+  if (row == ROW_TIME) return true;
+  for (Spot s = 0; s < SPOT_COUNT; s++) if (kRow[s] == row && st->layout[s]) return true;
+  return false;
+}
+
+// Where a row of the digital stack starts, px from the top.
+static int row_y(Row row, const FaceState *st) {
+  int rows = 0, height = 0, before = 0, above = 0;
+  for (Row r = 0; r < ROW_COUNT; r++) {
+    if (!row_used(r, st)) continue;
+    rows++;
+    height += kRowH[r];
+    if (r < row) { above++; before += kRowH[r]; }
+  }
+  int gap = rows > 1 ? (STACK_BOTTOM - STACK_TOP - height) / (rows - 1) : 0;
+  if (gap > GAP_MAX) gap = GAP_MAX;
+  height += gap * (rows - 1);
+  int top = (PBL_DISPLAY_HEIGHT - height) / 2;
+  if (top + height > STACK_BOTTOM) top = STACK_BOTTOM - height;
+  return top + before + above * gap;
+}
+
+// The width that keeps a box at y, h high, within `reach` of the centre, its ends rounded by `radius`.
+static int width_at(int y, int h, int radius, int reach) {
+  int c = PBL_DISPLAY_HEIGHT / 2, up = c - (y + radius), down = y + h - radius - c, edge = up > down ? up : down;
+  int r = reach - radius;
+  return edge < r ? 2 * (isqrt(r * r - edge * edge) + radius) : 0;
+}
+
+static GRect digital_box(Spot s, const FaceState *st) {
+  GRect b = kSpots[s];
+  b.origin.y = row_y(kRow[s], st);
+  if (s == SPOT_LEFT) b.origin.x += SIDE_IN;
+  else if (s == SPOT_RIGHT) b.origin.x -= SIDE_IN;
+  else if (s != SPOT_CARD) {
+    int w = width_at(b.origin.y, PILL_H, PILL_H / 2, REACH);
+    if (w < b.size.w) b.size.w = w;
+    b.origin.x = (PBL_DISPLAY_WIDTH - b.size.w) / 2;
+  }
+  return b;
+}
+
 // Where spot s goes in this layout. It moves with what's configured, not with what has data, so a pill
 // doesn't jump when its data comes and goes.
 static GRect spot_box(Spot s, const FaceState *st) {
+  if (digital(st)) return digital_box(s, st);
   for (size_t i = 0; i < ARRAY_LENGTH(kSettle); i++) {
     const Settle *k = &kSettle[i];
     if (k->spot == s && !st->layout[k->empty[0]] && !st->layout[k->empty[1]]) return k->box;
@@ -126,6 +193,23 @@ static GColor hand_color(const FaceState *st) {
   }
 }
 
+// The time in digits, and beside it the GMT time (or the second zone's) under its name, in the GMT hand's blue.
+static void time_row(GContext *ctx, const FaceState *st, const char *zone, int zone_seconds) {
+  char clock[8], there[12];
+  text_clock(st->now, clock, sizeof(clock));
+  snprintf(there, sizeof(there), "%02d:%02d", zone_seconds / 3600, zone_seconds / 60 % 60);
+  int y = row_y(ROW_TIME, st), h = kRowH[ROW_TIME], side = text_w(there, text_small());
+  const DigitFont *f = digits_fit(GSize(width_at(y, h, 0, TIME_REACH) - ZONE_GAP - side, h));
+  int w = digits_w(clock, f);
+  int x = (PBL_DISPLAY_WIDTH - w - ZONE_GAP - side) / 2, middle = y + h / 2;
+  digits_draw(ctx, clock, f, GPoint(x, middle - f->height / 2), hand_color(st));
+  graphics_context_set_text_color(ctx, GMT_COLOR);
+  GRect line = GRect(x + w + ZONE_GAP, middle - ZONE_LINE, side, ZONE_LINE);
+  text_in(ctx, strcmp(zone, "Z") ? zone : "GMT", text_small(), line);
+  line.origin.y += ZONE_LINE;
+  text_in(ctx, there, text_small(), line);
+}
+
 void draw_face(GContext *ctx, GRect bounds, const FaceState *st) {
   graphics_context_set_fill_color(ctx, GColorBlack);
   graphics_fill_rect(ctx, bounds, 0, GCornerNone);
@@ -146,7 +230,10 @@ void draw_face(GContext *ctx, GRect bounds, const FaceState *st) {
   int zone_seconds = (int)(((st->now + offset) % 86400 + 86400) % 86400);
   hands_ring(ctx, bounds, zone_seconds, (RingStyle)(st->options >> OPT_RING_SHIFT & OPT_RING_MASK), pal->ring,
              pal->local);
-  if (!st->hands_hidden) {
+  if (digital(st)) {
+    hands_gmt_tip(ctx, bounds, zone_seconds);
+    time_row(ctx, st, zone, zone_seconds);
+  } else if (!st->hands_hidden) {
     hands_draw(ctx, bounds, &local, zone_seconds, st->options & OPT_SECONDS, hand_color(st), st->options & OPT_BOLD);
   }
 }

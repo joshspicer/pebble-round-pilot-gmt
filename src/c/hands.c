@@ -7,11 +7,11 @@
 // GMT hand: one turn in 24 hours, in UTC or the phone's second zone (named in the date pill;
 // data.c data_zone). It reads against a 24-hour chapter ring at the edge, 24 at the top as on a GMT
 // watch's bezel, in a shade of the hand's colour so the two read as a pair.
-#define GMT_COLOR GColorVividCerulean
 #define SECOND_COLOR GColorRed
 #define HOUR_LEN 64
 #define MINUTE_LEN 104
 #define GMT_LEN 106
+#define TIP_ALONE 109   // the GMT hand's tip without the hand: out by the numerals, clear of the digits
 #define SECOND_LEN 110
 #define SECOND_TAIL 20
 #define HAND_W 7        // the hands read first: full brightness, black keylines, a touch heavier
@@ -99,12 +99,18 @@ void hands_ring(GContext *ctx, GRect bounds, int zone_seconds, RingStyle style, 
   ring(ctx, grect_center_point(&bounds), style, hour ? hour : 24, ring_color, local_color);
 }
 
+static int32_t gmt_angle(int zone_seconds) { return TRIG_MAX_ANGLE * (zone_seconds / 60) / 1440; }
+
+void hands_gmt_tip(GContext *ctx, GRect bounds, int zone_seconds) {
+  dot(ctx, at(grect_center_point(&bounds), gmt_angle(zone_seconds), TIP_ALONE), 3, GMT_COLOR);
+}
+
 void hands_draw(GContext *ctx, GRect bounds, const struct tm *local, int zone_seconds, bool seconds, GColor color,
                 bool bold) {
   GPoint c = grect_center_point(&bounds);
 
   // GMT: under the hour and minute hands, thin, with a round tip (it's the one that reads the ring).
-  int32_t gmt = TRIG_MAX_ANGLE * (zone_seconds / 60) / 1440;
+  int32_t gmt = gmt_angle(zone_seconds);
   hand(ctx, c, gmt, 0, GMT_LEN, GMT_W, GMT_COLOR);
   dot(ctx, at(c, gmt, GMT_LEN), 4, GMT_COLOR);
 

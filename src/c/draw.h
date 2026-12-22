@@ -10,12 +10,16 @@ typedef enum { GESTURE_TWO_FLICKS, GESTURE_THREE_FLICKS, GESTURE_OFF } Gesture;
 // nearly what white does, and white the most. AUTO is amber while the backlight is on, white while it's off.
 typedef enum { HANDS_AMBER, HANDS_YELLOW, HANDS_WHITE, HANDS_AUTO } HandColor;
 
+// How the time shows (catalog.js TIMES, in order): the hands, or big digits with the GMT time beside them.
+typedef enum { TIME_ANALOG, TIME_DIGITAL } TimeStyle;
+
 // The face's settings (OPTIONS, a bitmask from the settings page). The GMT ring always shows.
 enum { OPT_SECONDS = 1, OPT_BOLD = 2, OPT_ICONS = 4,
        OPT_RING_SHIFT = 3, OPT_RING_MASK = 3,       // 2 bits each: the ring's style (hands.h RingStyle),
        OPT_MORE_SHIFT = 5, OPT_HIDE_SHIFT = 7,      // More Info's and hiding's Gesture,
        OPT_GESTURE_MASK = 3,
-       OPT_HANDS_SHIFT = 9, OPT_HANDS_MASK = 3,     // and the HandColor
+       OPT_HANDS_SHIFT = 9, OPT_HANDS_MASK = 3,     // and the HandColor,
+       OPT_TIME_SHIFT = 11, OPT_TIME_MASK = 1,      // one for the TimeStyle
        OPT_DEFAULT = OPT_SECONDS | GESTURE_TWO_FLICKS << OPT_MORE_SHIFT | GESTURE_THREE_FLICKS << OPT_HIDE_SHIFT };
 
 // What the face shows that isn't in data.c: the watch's own state and settings.

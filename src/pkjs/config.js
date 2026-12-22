@@ -7,12 +7,12 @@ var taf = require('./taf');
 
 var KEY = 'pilot-briefing-gmt-settings';
 var DEFAULTS = { airport: 'KPAE', limit: 0, fahrenheit: true, seconds: true, bold: false, icons: false, ring: 'gmt',
-  hands: 'amber', more: 'two_flicks', hide: 'three_flicks', demo: false };
+  time: 'analog', hands: 'amber', more: 'two_flicks', hide: 'three_flicks', demo: false };
 var SWITCHES = ['fahrenheit', 'seconds', 'bold', 'icons', 'demo'];
 // The settings picked from a catalogue list, and where the watch's OPTIONS (src/c/draw.h) holds each one's
 // index in it; the switches are bits of their own.
 var CHOICES = { ring: [catalog.RINGS, 3], more: [catalog.GESTURES, 5], hide: [catalog.GESTURES, 7],
-  hands: [catalog.HANDS, 9] };
+  hands: [catalog.HANDS, 9], time: [catalog.TIMES, 11] };
 var OPT = { seconds: 1, bold: 2, icons: 4 };
 
 function index(list, id) { return list.map(function (r) { return r.id; }).indexOf(id); }

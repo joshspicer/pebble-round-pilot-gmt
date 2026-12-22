@@ -90,12 +90,14 @@ static void tick(struct tm *t, TimeUnits changed) {
 
 static void backlight(bool on) { redraw(); }
 
+static bool digital(void) { return (s_options >> OPT_TIME_SHIFT & OPT_TIME_MASK) == TIME_DIGITAL; }
+
 // Every second for the second hand; otherwise once a minute, which saves power. The backlight only
 // matters to hands that change with it (HANDS_AUTO).
 static void subscribe(void) {
   backlight_service_unsubscribe();
   if ((s_options >> OPT_HANDS_SHIFT & OPT_HANDS_MASK) == HANDS_AUTO) backlight_service_subscribe(backlight);
-  TimeUnits unit = s_options & OPT_SECONDS ? SECOND_UNIT : MINUTE_UNIT;
+  TimeUnits unit = s_options & OPT_SECONDS && !digital() ? SECOND_UNIT : MINUTE_UNIT;
   if (unit == s_unit) return;
   s_unit = unit;
   tick_timer_service_subscribe(unit, tick);
@@ -130,7 +132,12 @@ static void toggle_hands(void) {
   redraw();
 }
 
-static Gesture gesture(int shift) { return (Gesture)(s_options >> shift & OPT_GESTURE_MASK); }
+// Digits leave no hands to hide, so nothing waits for that gesture.
+static Gesture gesture(int shift) {
+  if (shift == OPT_HIDE_SHIFT && digital()) return GESTURE_OFF;
+  return (Gesture)(s_options >> shift & OPT_GESTURE_MASK);
+}
+
 static bool uses(Gesture g) { return gesture(OPT_MORE_SHIFT) == g || gesture(OPT_HIDE_SHIFT) == g; }
 
 // A gesture does what the settings set it to: More Info, hiding the hands, or nothing.

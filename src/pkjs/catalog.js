@@ -4,14 +4,15 @@
 // box: where each spot is on the 260 x 260 watch, [x, y, w, h] (src/c/draw.c kSpots). grows: the least width
 // of a spot sized to what it shows, centred (its box gives the most). settles: the box it moves to when the
 // spots in `when` are all empty, to use the room they leave (draw.c kSettle). pad: the text's margin each
-// side (draw.c room).
+// side (draw.c room). digital: its box when the time is in digits and every spot is in use; the watch closes up
+// the rows of empty ones (draw.c row_y).
 var SPOTS = [
-  { id: 'top', name: 'Top pill', box: [55, 35, 150, 26], grows: 82, pad: 11,
+  { id: 'top', name: 'Top pill', box: [55, 35, 150, 26], digital: [81, 24, 98, 26], grows: 82, pad: 11,
     settles: { when: ['wide'], box: [45, 52, 170, 26] } },
-  { id: 'wide', name: 'Wide pill', box: [36, 69, 188, 26], pad: 7 },
-  { id: 'left', name: 'Left pill', box: [22, 117, 94, 26], pad: 5 },
-  { id: 'right', name: 'Right pill', box: [144, 117, 94, 26], pad: 5 },
-  { id: 'card', name: 'Card', box: [42, 162, 176, 50], pad: 7, card: true,
+  { id: 'wide', name: 'Wide pill', box: [36, 69, 188, 26], digital: [40, 54, 180, 26], pad: 7 },
+  { id: 'left', name: 'Left pill', box: [22, 117, 94, 26], digital: [33, 132, 94, 26], pad: 5 },
+  { id: 'right', name: 'Right pill', box: [144, 117, 94, 26], digital: [133, 132, 94, 26], pad: 5 },
+  { id: 'card', name: 'Card', box: [42, 162, 176, 50], digital: [42, 162, 176, 50], pad: 7, card: true,
     settles: { when: ['left', 'right'], box: [42, 153, 176, 50] } }
 ];
 
@@ -63,7 +64,13 @@ var RINGS = [
   { id: 'local_numerals', name: '12-hour numerals', sub: 'Local hours as numerals, and the GMT hour' }
 ];
 
-// The hour and minute hands' colours, in the watch's HandColor order (src/c/draw.h), and how they look
+// How the time shows, in the watch's TimeStyle order (src/c/draw.h).
+var TIMES = [
+  { id: 'analog', name: 'Hands', sub: 'Hour, minute and GMT hands' },
+  { id: 'digital', name: 'Digital', sub: 'Big digits, easier at a glance, with the GMT time beside them' }
+];
+
+// The hour and minute hands' colours (and the digits'), in the watch's HandColor order (src/c/draw.h), and how they look
 // on the settings page (`at`: the colour an unlit glance sees).
 var HANDS = [
   { id: 'amber', name: 'Amber', sub: 'Warm, and brightest with the backlight on', at: '#ffaa00' },
@@ -128,6 +135,6 @@ function needs(layout) {
   return out;
 }
 
-module.exports = { SPOTS: SPOTS, COMPS: COMPS, TEXT: TEXT, RINGS: RINGS, HANDS: HANDS, LIMITS: LIMITS, GESTURES: GESTURES, ACTIONS: ACTIONS,
+module.exports = { SPOTS: SPOTS, COMPS: COMPS, TEXT: TEXT, RINGS: RINGS, TIMES: TIMES, HANDS: HANDS, LIMITS: LIMITS, GESTURES: GESTURES, ACTIONS: ACTIONS,
   DEFAULT_LAYOUT: DEFAULT_LAYOUT, comp: comp, fits: fits,
   normalized: normalized, layoutText: layoutText, needs: needs };

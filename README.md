@@ -6,9 +6,9 @@ screen with 64 colours ([hardware information][hw]). It starts simple: the date 
 other spots (the airport pill with METAR category, ceiling, wind and the TAF's next category change; rain,
 temperature, wind, sunrise and sunset, battery, steps) and turns on the status icons.
 
-| Aviation | Just the hands and the GMT ring | More Info | An event 13 minutes away, the report gone stale | Your own layout, 12-hour ring |
+| The GMT hand, sun times, temperature and the next event | Digital | Aviation | More Info | Your own layout, 12-hour ring |
 |---|---|---|---|---|
-| ![aviation](screenshots/gabbro_1_aviation.png) | ![hands](screenshots/gabbro_2_hands_only.png) | ![more](screenshots/gabbro_3_more_info.png) | ![soon](screenshots/gabbro_4_event_soon.png) | ![yours](screenshots/gabbro_5_your_layout.png) |
+| ![gmt](screenshots/gabbro_1_gmt.png) | ![digital](screenshots/gabbro_2_digital.png) | ![aviation](screenshots/gabbro_3_aviation.png) | ![more](screenshots/gabbro_4_more_info.png) | ![yours](screenshots/gabbro_5_your_layout.png) |
 
 ## Design
 
@@ -57,6 +57,10 @@ temperature, wind, sunrise and sunset, battery, steps) and turns on the status i
   12-hour dial: the 24-hour GMT ring; GMT with only the current hour's numeral (the one you read); or a local
   12-hour dial, as ticks or numerals at every other dot, with the GMT hour's numeral still showing (it takes
   the place of a local mark it lands on). The dots for every hour stay in all of them.
+- **Or big digits** (settings page, The time): the time in the largest number font that fits any time
+  (`src/c/digits.c`), in the hands' colour, with the GMT time beside it in the GMT hand's blue. On the ring, a dot
+  still shows where the GMT hand would point. The spots stack in rows around the digits, and rows with nothing in them
+  close up. The face redraws once a minute, and there are no hands to hide, so that gesture is off.
 - **Hands for a glance without the backlight** (settings page, Hands). Unlit, the screen shows by the
   light it reflects, and amber (FFAA00) reflects no blue and only part of the green, so it
   reads dimmer than it looks lit. Yellow (FFFF00) reflects nearly what white does, and white the most; or
@@ -201,7 +205,7 @@ and stale reports ("KPAE -") change on time with the phone away. Each value is a
 | `ICONS` | the phone's status icons: `phone_low,notifications:3,offline,music` (a `:n` count shows from 2). The watch adds no_phone, watch_low (≤ 20 %, not charging), quiet, alarm and charging itself (`src/c/icons.c`) |
 | `PHONE` | the phone's battery, "64" (`phone/phone_state`), for the Battery complication's More Info |
 | `LAYOUT` | each spot's complication, top to bottom: "date,airport,rain,temp,event" (`catalog.js`; "" leaves a spot empty) |
-| `OPTIONS` | the settings page's switches as bits: 1 second hand, 2 bolder hands, 4 status icons; then two bits each for the ring's style at 8 (0 24-hour GMT, 1 current GMT hour only, 2 12-hour ticks, 3 12-hour numerals), More Info's gesture at 32 and hiding's at 128 (0 two flicks, 1 three flicks, 2 off), and the hands' colour at 512 (0 amber, 1 yellow, 2 white, 3 white while the light is off) |
+| `OPTIONS` | the settings page's switches as bits: 1 second hand, 2 bolder hands, 4 status icons; then two bits each for the ring's style at 8 (0 24-hour GMT, 1 current GMT hour only, 2 12-hour ticks, 3 12-hour numerals), More Info's gesture at 32 and hiding's at 128 (0 two flicks, 1 three flicks, 2 off), and the hands' colour at 512 (0 amber, 1 yellow, 2 white, 3 white while the light is off), then a bit at 2048 for the time in digits |
 | `WIND`, `WIND2` | "WIND 18012G20\|18012G20", then "WIND -" once the report is out of date; "A2995 · ^<observed>\|A2995". After a `\|` come shorter wordings, longest first: the watch shows the first that fits (`comps.c` slot_piece) |
 | `RWY`, `RWY2` | "RWY 16R · X12G18\|16R X12G18\|X12G18", wordings as in `WIND`, a "!" before them all at the crosswind limit or over (amber), then "RWY -" once the report is out of date; "HEAD 17 · FROM RIGHT" and shorter |
 | `TRIPS` | the forecasts for events that name airports, at the event's start: `KPAE:MVFR/IFR KBOI:VFR` (MVFR, maybe IFR), nothing after the colon for none |

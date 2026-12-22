@@ -4,69 +4,16 @@
 // pebblejs://close#<json> (config.js save). The page sets every colour itself, following the phone's light
 // or dark mode, because the Pebble app shows it on its own background (sometimes dark).
 
-var STYLE = [
-  ':root{color-scheme:light dark;--bg:#f2f2f7;--card:#fff;--fg:#111;--muted:#6e6e73;--line:#d1d1d6;',
-  '--accent:#0a84ff;--amber:#ffaa00;--gmt:#00aaff}',
-  '@media (prefers-color-scheme:dark){:root{--bg:#000;--card:#1c1c1e;--fg:#f2f2f2;--muted:#98989f;',
-  '--line:#38383a}}',
-  '*{box-sizing:border-box}body{margin:0;font:16px -apple-system,system-ui,sans-serif;background:var(--bg);',
-  'color:var(--fg);padding:16px 16px 96px}h1{font-size:22px;margin:4px 0 16px}',
-  'h2{font-size:13px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);',
-  'margin:24px 4px 8px}.hint{color:var(--muted);font-size:14px;text-align:center;margin:10px 0 0}',
-  '#face{position:relative;width:min(300px,84vw);aspect-ratio:1;margin:0 auto;border-radius:50%;',
-  'background:#000;box-shadow:0 0 0 6px #8e8e93,0 0 0 9px #3a3a3c;overflow:hidden;font-weight:700;',
-  '-webkit-user-select:none;user-select:none}',
-  '.spot{position:absolute;display:flex;align-items:center;justify-content:center;border:2px solid #555;',
-  'color:#bbb;background:#000;border-radius:999px;white-space:nowrap;overflow:hidden;cursor:pointer;',
-  'font-family:-apple-system,system-ui,sans-serif;transition:color .2s,border-color .2s}',
-  '.tape{position:relative;align-self:stretch;flex:1}.tape i,.tape b{position:absolute;top:62%;height:20%}',
-  '.tape b{width:1px;background:#000}.tape span{position:absolute;top:2%;transform:translateX(-50%);color:inherit}',
-  '.tape:before{content:"";position:absolute;left:0;top:55%;height:34%;width:2px;background:currentColor}',
-  '.fit{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
-  '#face.more .spot{color:#fff;border-color:#aaa}#face.more .num{color:#3fa9f5}',
-  '#mode{display:flex;width:fit-content;margin:0 auto 14px;background:var(--card);border-radius:9px;padding:2px}',
-  '#mode button{font:600 13px -apple-system,sans-serif;border:0;background:none;color:var(--muted);',
-  'padding:6px 14px;border-radius:7px}#mode button.on{background:var(--accent);color:#fff}',
-  '.spot.card{border-radius:10px;flex-direction:column;line-height:1.2}',
-  '.spot.empty{border-style:dashed;color:#555}.spot.sel{border-color:var(--accent);color:#fff;',
-  'box-shadow:0 0 0 2px rgba(10,132,255,.45)}',
-  '.num{position:absolute;color:#1f6f9f;transform:translate(-50%,-50%);font-family:-apple-system,sans-serif}',
-  '.num.dot{width:2px;height:2px;border-radius:50%;background:#1f6f9f}.num.gmt{color:#00aaff}',
-  '.num.local{color:#aa5500}.num.tick{background:#aa5500;border-radius:1px}',
-  '#face.more .num.local{color:#ffaa00}#face.more .num.tick{background:#ffaa00}',
-  '.hand{position:absolute;left:50%;top:50%;transform-origin:0 50%;border-radius:4px;pointer-events:none;',
-  'box-shadow:0 0 0 2px #000}.hand.dot{border-radius:50%;margin:0;transform:none}',
-  '.group{background:var(--card);border-radius:12px;overflow:hidden}.group+.group{margin-top:12px}',
-  '.row{display:flex;align-items:center;gap:12px;padding:12px 14px;border-top:1px solid var(--line);',
-  'cursor:pointer;width:100%;background:none;border-left:0;border-right:0;border-bottom:0;color:inherit;',
-  'font:inherit;text-align:left}.group>.row:first-child{border-top:0}',
-  '.row .text{flex:1;min-width:0}.row .sub{color:var(--muted);font-size:13px;margin-top:2px}',
-  '.chip{font-size:12px;font-weight:700;border:1.5px solid var(--line);border-radius:999px;padding:3px 8px;',
-  'display:block;color:var(--muted);max-width:42%;flex:none}.chip.strip{display:flex;width:104px;height:26px}',
-  '.sub.also{color:var(--accent)}.link{display:block;margin:10px auto 0;font:15px -apple-system,sans-serif;',
-  'background:none;border:0;color:var(--accent);padding:8px}',
-  '.check{width:22px;color:var(--accent);font-weight:700;text-align:center}',
-  'input[type=checkbox]{appearance:none;-webkit-appearance:none;width:51px;height:31px;border-radius:16px;',
-  'background:var(--line);position:relative;flex:none;transition:background .2s}',
-  'input[type=checkbox]:checked{background:#34c759}input[type=checkbox]::after{content:"";position:absolute;',
-  'top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:#fff;transition:left .2s;',
-  'box-shadow:0 1px 3px rgba(0,0,0,.3)}input[type=checkbox]:checked::after{left:22px}',
-  'select{font:inherit;color:var(--fg);background:var(--bg);border:0;border-radius:8px;padding:8px}',
-  'input[type=text]{font:inherit;width:5.5em;text-transform:uppercase;background:var(--bg);color:var(--fg);',
-  'border:1px solid var(--line);border-radius:8px;padding:6px 8px;text-align:center}',
-  '.bar{position:fixed;left:0;right:0;bottom:0;padding:12px 16px calc(12px + env(safe-area-inset-bottom));',
-  'background:var(--bg);border-top:1px solid var(--line)}',
-  '#save{width:100%;font:600 17px -apple-system,sans-serif;padding:14px;border:0;border-radius:12px;',
-  'background:var(--accent);color:#fff}'
-].join('');
+var STYLE = require('./settings_style');
 
 // Runs in the page, as source text: keep it to what an older web view understands (no arrows or let).
 function pageScript(CAT, S) {
-  var layout = S.layout, selected = 'top', mode = 'rest', ring = S.ring || 'gmt';
+  var layout = S.layout, selected = 'top', mode = 'rest', ring = S.ring || 'gmt', time = S.time;
   var hands = S.hands || 'amber';
   var picked = { more: S.more, hide: S.hide }; // each action's gesture (catalog.js ACTIONS)
   var face = document.getElementById('face');
-  var GMT_ANGLE = 140; // the preview's GMT hand, in degrees: 09:20 on the 24-hour ring
+  // The preview's GMT hand, in degrees: 09:20 on the 24-hour ring, clear of the pills; in digits, the 18:08 they say.
+  function gmtAngle() { return time === 'digital' ? 272 : 140; }
 
   function comp(id) {
     for (var i = 0; i < CAT.COMPS.length; i++) if (CAT.COMPS[i].id === id) return CAT.COMPS[i];
@@ -113,6 +60,7 @@ function pageScript(CAT, S) {
 
   // Where a spot goes in this layout: its box, or where it settles when the spots it leans on are empty.
   function box(s) {
+    if (time === 'digital') return s.digital;
     var settled = s.settles && s.settles.when.every(function (id) { return !layout[id]; });
     return settled ? s.settles.box : s.box;
   }
@@ -170,7 +118,7 @@ function pageScript(CAT, S) {
     face.innerHTML = '';
     face.className = mode;
     // The ring as hands.c draws it (catalog.js RINGS): blue for GMT, amber for the 12-hour dial.
-    var gmtHour = Math.floor(GMT_ANGLE / 15) || 24;
+    var gmt = gmtAngle(), gmtHour = Math.floor(gmt / 15) || 24;
     for (var h = 1; h <= 24; h++) {
       var a = h / 24 * 2 * Math.PI, n, r = 123;
       if (ring === 'gmt' ? h % 2 === 0 : h === gmtHour) {
@@ -241,8 +189,19 @@ function pageScript(CAT, S) {
       face.appendChild(d);
     }
     var color = CAT.HANDS.filter(function (h) { return h.id === hands; })[0].at;
+    if (time === 'digital') { // the digits as draw.c time_row has them, and the GMT hand's tip
+      dot(gmt, 109, 3, '#00aaff');
+      var row = el('div', 'time', '10:08'), zone = el('span', '', 'GMT');
+      row.style.cssText = 'top:' + 84 * k + 'px;height:' + 44 * k + 'px;gap:' + 8 * k + 'px;color:' + color + ';font-size:' + 46 * k + 'px';
+      zone.style.fontSize = px + 'px';
+      zone.appendChild(el('br'));
+      zone.appendChild(document.createTextNode('18:08'));
+      row.appendChild(zone);
+      face.appendChild(row);
+      return;
+    }
     var w = document.getElementById('bold').checked ? 10 : 7;
-    [[GMT_ANGLE, 106, 3, '#00aaff'], [304, 64, w, color], [48, 104, w, color]].forEach(function (hd, i) {
+    [[gmt, 106, 3, '#00aaff'], [304, 64, w, color], [48, 104, w, color]].forEach(function (hd, i) {
       var d = el('div', 'hand');
       d.style.width = hd[1] * k + 'px';
       d.style.height = hd[2] * k + 'px';
@@ -313,10 +272,12 @@ function pageScript(CAT, S) {
   }
 
   function render() {
+    document.body.className = time;
     drawMode();
     drawFace();
     drawPicker();
     drawChoices('rings', CAT.RINGS, ring, function (id) { ring = id; });
+    drawChoices('times', CAT.TIMES, time, function (id) { time = id; });
     drawChoices('hands', CAT.HANDS, hands, function (id) { hands = id; });
     CAT.ACTIONS.forEach(drawGestures);
     document.getElementById('restore').style.display = isDefault() ? 'none' : '';
@@ -346,7 +307,7 @@ function pageScript(CAT, S) {
   document.getElementById('limit').value = S.limit;
   document.getElementById('save').onclick = function () {
     var v = { airport: document.getElementById('airport').value, limit: document.getElementById('limit').value, layout: layout,
-      ring: ring, hands: hands, more: picked.more, hide: picked.hide };
+      ring: ring, time: time, hands: hands, more: picked.more, hide: picked.hide };
     ['fahrenheit', 'seconds', 'bold', 'icons', 'demo'].forEach(function (k) {
       v[k] = document.getElementById(k).checked;
     });
@@ -359,13 +320,13 @@ function pageScript(CAT, S) {
 // JSON safe inside a <script>: no "</script>" can end it early.
 function json(v) { return JSON.stringify(v).replace(/</g, '\\u003c'); }
 
-function toggle(id, label, sub) {
-  return '<label class="row"><div class="text"><div>' + label + '</div>' +
+function toggle(id, label, sub, cls) {
+  return '<label class="row ' + (cls || '') + '"><div class="text"><div>' + label + '</div>' +
     (sub ? '<div class="sub">' + sub + '</div>' : '') + '</div><input type="checkbox" id="' + id + '"></label>';
 }
 
 function html(settings, catalog) {
-  var cat = { SPOTS: catalog.SPOTS, COMPS: catalog.COMPS, TEXT: catalog.TEXT, RINGS: catalog.RINGS, HANDS: catalog.HANDS,
+  var cat = { SPOTS: catalog.SPOTS, COMPS: catalog.COMPS, TEXT: catalog.TEXT, RINGS: catalog.RINGS, TIMES: catalog.TIMES, HANDS: catalog.HANDS,
     LIMITS: catalog.LIMITS, GESTURES: catalog.GESTURES, ACTIONS: catalog.ACTIONS,
     DEFAULT_LAYOUT: catalog.DEFAULT_LAYOUT };
   return '<!DOCTYPE html><html><head><meta charset="utf-8">' +
@@ -374,14 +335,19 @@ function html(settings, catalog) {
     '</style></head><body><h1>Pilot Briefing GMT</h1>' +
     '<div id="mode"><button data-mode="rest">At rest</button><button data-mode="more">More Info</button>' +
     '</div><div id="face"></div><p class="hint">Tap a spot on the face to choose what it shows.</p>' +
+    '<p class="hint" id="fill">On the watch, the rows of empty spots close up.</p>' +
     '<h2 id="picking"></h2><div class="group" id="picker"></div>' +
     '<button id="restore" class="link">Restore the default layout</button>' +
     '<h2>Ring</h2><div class="group" id="rings"></div>' +
-    '<h2>Hands</h2><div class="group" id="hands"></div><div class="group">' +
+    '<h2>The time</h2><div class="group" id="times"></div>' +
+    '<h2>Colour of the hands or digits</h2><div class="group" id="hands"></div><div class="group hands">' +
     toggle('bold', 'Bolder hands', 'Wider hour and minute hands, easier to see at a glance') + '</div>' +
-    catalog.ACTIONS.map(function (a) { return '<h2>' + a.title + '</h2><div class="group" id="' + a.id + '"></div>'; }).join('') +
+    catalog.ACTIONS.map(function (a) { 
+      var cls = a.id === 'hide' ? ' class="hands"' : '';
+      return '<div' + cls + '><h2>' + a.title + '</h2><div class="group" id="' + a.id + '"></div></div>';
+    }).join('') +
     '<h2>Watch</h2><div class="group">' +
-    toggle('seconds', 'Second hand', 'Off saves battery: the face redraws once a minute') +
+    toggle('seconds', 'Second hand', 'Off saves battery: the face redraws once a minute', 'hands') +
     toggle('icons', 'Status icons', 'Notifications, Quiet Time, alarm, battery, music, connection') + '</div>' +
     '<h2>Weather</h2><div class="group">' +
     '<label class="row"><div class="text"><div>Airport</div><div class="sub">ICAO code for METAR and TAF; ' +
