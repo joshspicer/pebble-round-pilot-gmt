@@ -55,6 +55,9 @@ static const uint8_t kRow[SPOT_COUNT] = { ROW_TOP, ROW_WIDE, ROW_SIDES, ROW_SIDE
 #define ZONE_GAP 8          // between the digits and the GMT time
 #define ZONE_LINE 20        // the GMT time's two lines, each this high
 #define ICON_Y 222
+#define ZONE_BOX GRect(110, 13, 40, 18) // between the 24 and the top pill
+#define ZONE_ASIDE (40 * 60) // the GMT hand is over it this long either side of midnight there
+#define ZONE_SHIFT 26
 #define SOON (15 * 60)      // the card turns amber this close to its event
 
 void draw_init(void) { text_init(); }
@@ -221,6 +224,16 @@ static void time_row(GContext *ctx, const FaceState *st, const char *zone, int z
   text_in(ctx, there, text_small(), line);
 }
 
+// Which zone the GMT hand shows, when it isn't UTC: under the 24, or beside the hand while it points there.
+static void zone_name(GContext *ctx, const char *zone, int zone_seconds) {
+  GRect box = ZONE_BOX;
+  if (zone_seconds < ZONE_ASIDE) box.origin.x -= ZONE_SHIFT;
+  else if (zone_seconds > 86400 - ZONE_ASIDE) box.origin.x += ZONE_SHIFT;
+  graphics_context_set_text_color(ctx, GMT_COLOR);
+  graphics_draw_text(ctx, zone, fonts_get_system_font(FONT_KEY_GOTHIC_14_BOLD), box, GTextOverflowModeFill,
+                     GTextAlignmentCenter, NULL);
+}
+
 void draw_face(GContext *ctx, GRect bounds, const FaceState *st) {
   graphics_context_set_fill_color(ctx, GColorBlack);
   graphics_fill_rect(ctx, bounds, 0, GCornerNone);
@@ -241,6 +254,7 @@ void draw_face(GContext *ctx, GRect bounds, const FaceState *st) {
   int zone_seconds = (int)(((st->now + offset) % 86400 + 86400) % 86400);
   hands_ring(ctx, bounds, zone_seconds, (RingStyle)(st->options >> OPT_RING_SHIFT & OPT_RING_MASK), digital(st),
              pal->ring, pal->local);
+  if (!digital(st) && strcmp(zone, "Z")) zone_name(ctx, zone, zone_seconds);
   if (digital(st)) {
     time_row(ctx, st, zone, zone_seconds);
   } else if (!st->hands_hidden) {

@@ -4,10 +4,11 @@
 var catalog = require('./catalog');
 var page = require('./settings_page');
 var taf = require('./taf');
+var zones = require('./zones');
 
 var KEY = 'pilot-briefing-gmt-settings';
 var DEFAULTS = { airport: 'KPAE', limit: 0, fahrenheit: true, seconds: true, bold: false, icons: false, ring: 'gmt',
-  time: 'analog', hands: 'amber', more: 'two_flicks', hide: 'three_flicks', demo: false };
+  time: 'analog', hands: 'amber', zone: 'UTC', more: 'two_flicks', hide: 'three_flicks', demo: false };
 var SWITCHES = ['fahrenheit', 'seconds', 'bold', 'icons', 'demo'];
 // The settings picked from a catalogue list, and where the watch's OPTIONS (src/c/draw.h) holds each one's
 // index in it; the switches are bits of their own.
@@ -21,6 +22,9 @@ function index(list, id) { return list.map(function (r) { return r.id; }).indexO
 function checked(s) {
   for (var k in DEFAULTS) if (s[k] === undefined) s[k] = DEFAULTS[k];
   for (var c in CHOICES) if (index(CHOICES[c][0], s[c]) < 0) s[c] = DEFAULTS[c];
+  // A city needs its clock changes, which come with it from the settings page (zones.js).
+  if (index(catalog.ZONES, s.zone) < 0 || !zones.valid(s.zoneChanges)) s.zone = DEFAULTS.zone;
+  if (s.zone === DEFAULTS.zone) s.zoneChanges = [];
   if (index(catalog.LIMITS, s.limit) < 0) s.limit = DEFAULTS.limit;
   if (s.hide === s.more && s.hide !== 'off') s.hide = 'off';
   s.layout = catalog.normalized(s.layout);
@@ -37,7 +41,7 @@ function save(response) {
   if (!response) return false;
   var v;
   try { v = JSON.parse(decodeURIComponent(response)); } catch (e) { return false; }
-  var s = { airport: taf.airport(v.airport), limit: Number(v.limit), layout: v.layout || {} };
+  var s = { airport: taf.airport(v.airport), limit: Number(v.limit), layout: v.layout || {}, zone: v.zone, zoneChanges: v.zoneChanges };
   SWITCHES.forEach(function (k) { s[k] = !!v[k]; });
   for (var c in CHOICES) s[c] = v[c];
   s = checked(s);
@@ -54,6 +58,9 @@ function options(s) {
   return bits;
 }
 
+// The blue hand's zone for the watch (TZ2).
+function zoneText(s, now) { return zones.text(catalog.ZONES[index(catalog.ZONES, s.zone)], s.zoneChanges, now); }
+
 function pageURL() { return page.url(load(), catalog); }
 
 function lastPosition() {
@@ -62,5 +69,5 @@ function lastPosition() {
 
 function savePosition(lat, lon) { localStorage.setItem(KEY + '-pos', JSON.stringify({ lat: lat, lon: lon })); }
 
-module.exports = { load: load, save: save, options: options, pageURL: pageURL,
+module.exports = { load: load, save: save, options: options, zoneText: zoneText, pageURL: pageURL,
   lastPosition: lastPosition, savePosition: savePosition };

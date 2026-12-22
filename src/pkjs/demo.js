@@ -48,7 +48,6 @@ function message(now) {
     EVENTS: pills.encode([[now + 5 * 3600 + 1200, 'Fly KPAE-KBOI'], [now + 9 * 3600 + 1800, 'Ground school']]),
     TRIPS: pills.encode([[now + 5 * 3600 + 1200, 'KPAE:MVFR/IFR KBOI:IFR']]),
     SUN: pills.encode(sun(now)),
-    TZ2: '',
     ICONS: 'phone_low,notifications:3',
     PHONE: '18',
     TAPE: pills.encode(pills.tape(groups, 'MVFR', now, hour + 24 * 3600))

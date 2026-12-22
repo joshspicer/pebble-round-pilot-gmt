@@ -70,17 +70,13 @@ static bool sun_piece(time_t now, int room, Piece *out) {
   return out->suns > 0;
 }
 
-// "THU 17", naming a second zone if the GMT hand shows one ("THU 17 · LON"). More Info: sunrise and sunset.
+// "THU 17". More Info: sunrise and sunset.
 static bool date_piece(const FaceState *st, int room, Piece *out) {
   if (st->more && sun_piece(st->now, room, out)) return true;
-  char wd[8], zone[4], plain[16], named[24];
-  int offset;
-  data_zone(st->now, zone, sizeof(zone), &offset);
+  char wd[8], date[16];
   weekday(st->now, wd, sizeof(wd));
-  snprintf(plain, sizeof(plain), "%s %d", wd, localtime(&st->now)->tm_mday);
-  if (!strcmp(zone, "Z")) return text_piece(out, room, (const char *const[]){ plain }, 1);
-  snprintf(named, sizeof(named), "%s" SEP "%s", plain, zone);
-  return text_piece(out, room, (const char *const[]){ named, plain }, 2);
+  snprintf(date, sizeof(date), "%s %d", wd, localtime(&st->now)->tm_mday);
+  return text_piece(out, room, (const char *const[]){ date }, 1);
 }
 
 // The METAR line in aviation's colours; More Info carries the report's time ("KPAE ^<observed>"): its age,

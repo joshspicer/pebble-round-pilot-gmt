@@ -196,6 +196,35 @@ test('settings: defaults, choices, and the watch\'s OPTIONS bits', function () {
   localStorage.s = {};
 });
 
+test('second zone: UTC unless a city is picked, its clock changes, and what the watch gets', function () {
+  var zones = require('../src/pkjs/zones'), at = function (iso) { return Date.parse(iso) / 1000; };
+  var from = at('2026-12-22T00:00:00Z'), year = from + 366 * 86400;
+  // Europe/London 2027: clocks go forward at 01:00 UTC on 28 March and back at 01:00 UTC on 31 October (gov.uk/when-do-the-clocks-change).
+  var london = zones.zoneChanges('Europe/London', from, year);
+  assert.deepStrictEqual(london, [[from, 0], [at('2027-03-28T01:00:00Z'), 3600], [at('2027-10-31T01:00:00Z'), 0]]);
+  assert.deepStrictEqual(zones.zoneChanges('Asia/Kolkata', from, year), [[from, 19800]]);
+  assert.deepStrictEqual(zones.zoneChanges('Asia/Kathmandu', from, from), [[from, 20700]]);
+  assert.strictEqual(zones.zoneChanges('America/St_Johns', from, from)[0][1], -12600);
+  // Every city is a zone, with a name that fits the watch's three letters (data.h data_zone) and no other's.
+  var labels = catalog.ZONES.slice(1).map(function (z) {
+    assert.ok(zones.valid(zones.zoneChanges(z.id, from, from)) && /^[A-Z]{2,3}$/.test(z.label), z.id);
+    return z.label;
+  });
+  assert.strictEqual(new Set(labels).size, labels.length, labels.join());
+  // Saved with its changes; without them, or an unknown one, back to UTC.
+  var save = function (v) { config.save(encodeURIComponent(JSON.stringify(v))); return config.load(); };
+  var s = save({ zone: 'Europe/London', zoneChanges: london });
+  assert.strictEqual(config.zoneText(s, from + 60), 'LON\t0\t' + london[1][0] + '\t3600');
+  assert.strictEqual(config.zoneText(s, london[1][0]), 'LON\t3600\t' + london[2][0] + '\t0');
+  assert.strictEqual(config.zoneText(s, year), 'LON\t0\t0\t0');
+  [{ zone: 'Europe/London' }, { zone: 'Mars/Olympus', zoneChanges: london }, {}].forEach(function (v) {
+    s = save(v);
+    assert.strictEqual(s.zone, 'UTC');
+    assert.strictEqual(config.zoneText(s, from), '');
+  });
+  localStorage.s = {};
+});
+
 test('catalog: what each layout fetches, and what fits where', function () {
   assert.deepStrictEqual(catalog.needs({ top: 'steps', wide: 'battery', left: '', right: '', card: '' }),
     { airport: false, runways: false, forecast: false });

@@ -4,8 +4,8 @@
 // The hands, drawn last so they sit over the pills. Angles use the SDK's
 // TRIG_MAX_ANGLE (a full turn) with sin_lookup/cos_lookup (pebble.h); 0 is 12 o'clock.
 //
-// GMT hand: one turn in 24 hours, in UTC or the phone's second zone (named in the date pill;
-// data.c data_zone). It reads against a 24-hour chapter ring at the edge, 24 at the top as on a GMT
+// GMT hand: one turn in 24 hours, in UTC or the second zone the settings pick (data.c data_zone, named by
+// draw.c zone_name). It reads against a 24-hour chapter ring at the edge, 24 at the top as on a GMT
 // watch's bezel, in a shade of the hand's colour so the two read as a pair.
 #define SECOND_COLOR GColorRed
 #define HOUR_LEN 64

@@ -1,6 +1,6 @@
 A GMT watch with a pilot's briefing, built for Pebble Round 2.
 
-The hands come first: bold amber hour and minute hands, a blue GMT hand on a 24-hour numeral ring (UTC, or a second zone), and an optional second hand. Around them, quiet grey complications:
+The hands come first: bold amber hour and minute hands, a blue GMT hand on a 24-hour numeral ring (UTC, or a city you pick), and an optional second hand. Around them, quiet grey complications:
 
 - Your airport's METAR at a glance: flight category in its colour (VFR, MVFR, IFR, LIFR), ceiling, wind, and the TAF's next category change ("MVFR > IFR 19Z").
 - Runway crosswind: the runway the wind favours, the crosswind on it with gusts ("RWY 16R · X12G18"), amber at your own limit, and when the TAF gets there.

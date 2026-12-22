@@ -67,7 +67,7 @@ var RINGS = [
 // How the time shows, in the watch's TimeStyle order (src/c/draw.h).
 var TIMES = [
   { id: 'analog', name: 'Hands' },
-  { id: 'digital', name: 'Digital', sub: 'Big digits, quicker to read, with the GMT time beside them' }
+  { id: 'digital', name: 'Digital', sub: 'Big digits, quicker to read' }
 ];
 
 // The hour and minute hands' colours (and the digits'), in the watch's HandColor order (src/c/draw.h), and how they look
@@ -78,6 +78,21 @@ var HANDS = [
   { id: 'white', name: 'White', at: '#ffffff' },
   { id: 'auto', name: 'White, amber when lit', at: '#ffffff' }
 ];
+
+// What the blue hand can show: UTC, or a city's time, by its IANA time zone (iana.org/time-zones). A zone's name on
+// the watch is its city's first three letters, or the initials of a longer name ("LON", "NY").
+var ZONES = [{ id: 'UTC', name: 'UTC (GMT)' }].concat(['Africa/Cairo', 'Africa/Johannesburg', 'Africa/Lagos', 'Africa/Nairobi',
+  'America/Anchorage', 'America/Bogota', 'America/Chicago', 'America/Denver', 'America/Halifax', 'America/Lima',
+  'America/Los_Angeles', 'America/Mexico_City', 'America/New_York', 'America/Phoenix', 'America/Sao_Paulo', 'America/St_Johns',
+  'America/Toronto', 'America/Vancouver', 'Asia/Bangkok', 'Asia/Dhaka', 'Asia/Dubai', 'Asia/Hong_Kong', 'Asia/Jakarta',
+  'Asia/Karachi', 'Asia/Kathmandu', 'Asia/Kolkata', 'Asia/Manila', 'Asia/Seoul', 'Asia/Shanghai', 'Asia/Singapore',
+  'Asia/Tehran', 'Asia/Tokyo', 'Atlantic/Reykjavik', 'Australia/Adelaide', 'Australia/Brisbane', 'Australia/Perth',
+  'Australia/Sydney', 'Europe/Athens', 'Europe/Berlin', 'Europe/Istanbul', 'Europe/Lisbon', 'Europe/London', 'Europe/Madrid',
+  'Europe/Paris', 'Europe/Rome', 'Pacific/Auckland', 'Pacific/Honolulu'].map(function (id) {
+    var name = id.split('/')[1].replace(/_/g, ' '), words = name.split(' ');
+    return { id: id, name: name, group: 'Cities',
+      label: (words.length > 1 ? words.map(function (w) { return w[0]; }).join('') : name.slice(0, 3)).toUpperCase() };
+  }).sort(function (a, b) { return a.name < b.name ? -1 : 1; }));
 
 // The crosswind limits to choose from, in knots; 0 for none (pills.js runway).
 var LIMITS = [0, 5, 8, 10, 12, 15, 20, 25, 30].map(function (k) { return { id: k, name: k ? k + ' kt' : 'None' }; });
@@ -133,6 +148,6 @@ function needs(layout) {
   return out;
 }
 
-module.exports = { SPOTS: SPOTS, COMPS: COMPS, TEXT: TEXT, RINGS: RINGS, TIMES: TIMES, HANDS: HANDS, LIMITS: LIMITS, GESTURES: GESTURES, ACTIONS: ACTIONS,
+module.exports = { SPOTS: SPOTS, COMPS: COMPS, TEXT: TEXT, RINGS: RINGS, TIMES: TIMES, HANDS: HANDS, ZONES: ZONES, LIMITS: LIMITS, GESTURES: GESTURES, ACTIONS: ACTIONS,
   DEFAULT_LAYOUT: DEFAULT_LAYOUT, comp: comp, fits: fits,
   normalized: normalized, layoutText: layoutText, needs: needs };

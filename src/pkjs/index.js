@@ -49,13 +49,14 @@ function answer(name, url, done, fresh) {
 // Every key, so an emptied pill clears what the watch stored; `only` sends just the keys msg has (the
 // watch keeps each key on its own), for a calendar or battery update between refreshes.
 function send(msg, only) {
-  var keys = ['WX', 'WX2', 'RAIN', 'RAIN2', 'TEMP', 'TEMP2', 'EVENTS', 'TRIPS', 'SUN', 'TZ2', 'ICONS', 'PHONE', 'WIND', 'WIND2', 'TAPE',
+  var keys = ['WX', 'WX2', 'RAIN', 'RAIN2', 'TEMP', 'TEMP2', 'EVENTS', 'TRIPS', 'SUN', 'ICONS', 'PHONE', 'WIND', 'WIND2', 'TAPE',
     'RWY', 'RWY2'];
   var out = {};
   keys.forEach(function (k) { if (!only || msg[k] !== undefined) out[k] = msg[k] === undefined ? '' : msg[k]; });
   var s = config.load();
   out.LAYOUT = catalog.layoutText(s.layout);
   out.OPTIONS = config.options(s);
+  out.TZ2 = config.zoneText(s, Date.now() / 1000);
   Pebble.sendAppMessage(out, function () { console.log('Pilot Briefing GMT: sent'); },
     function (e) { console.log('Pilot Briefing GMT: send failed ' + JSON.stringify(e)); });
 }

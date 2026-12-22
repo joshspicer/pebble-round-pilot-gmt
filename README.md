@@ -28,8 +28,8 @@ temperature, wind, sunrise and sunset, battery, steps) and turns on the status i
 - **Drawn hands with black keylines,** so they stand off the text they cross. Amber hour and minute
   hands, a red second hand, and a blue **GMT hand** that goes round once a day. It reads against the
   24-hour chapter ring at the edge (even hours as numerals with 24 at the top, as on a GMT bezel, and dots
-  for the odd hours) and shows UTC, or the second zone if the phone sends one (`TZ2`); the date pill then names it
-  ("THU 17 · LON").
+  for the odd hours) and shows UTC, or the time in a city picked in the settings (`src/pkjs/zones.js`), named in blue
+  under the 24 ("LON") and beside the digits. Airport reports and forecasts stay in UTC ("19Z") either way.
 - **Status icons** (settings page, off by default) sit under the card, each only when it asks for attention,
   most important first: phone disconnected, low watch battery, low phone battery, Quiet Time, notifications
   waiting (with how many: "3", then "9+"), an alarm within a day, the watch charging, the phone offline (no
@@ -86,7 +86,7 @@ with what has data, so nothing jumps when data comes and goes.
 
 | Complication | At rest | More Info | Spots |
 |---|---|---|---|
-| Date | "FRI 18" ("FRI 18 · LON" with a second zone) | the next sunrise and sunset | pills |
+| Date | "FRI 18" | the next sunrise and sunset | pills |
 | Airport weather | "MVFR · BKN029 > IFR 19Z" in flight-category colours | "KPAE 12m · A2995 · 05/03", with "DA 8000" on a hot or high day | pills |
 | Rain | "RAIN 1h 40m", "RAIN 14:15"; hidden when dry | "RAIN 80%"; hidden at 0% | pills |
 | Temperature | "43° CLOUDY" | "H47 L38" | pills |
@@ -202,7 +202,7 @@ and stale reports ("KPAE -") change on time with the phone away. Each value is a
 | `TEMP`, `TEMP2` | "43° CLOUDY" (the watch drops the sky word if it doesn't fit); "H47 L38" |
 | `EVENTS` | calendar events (`calendar/event`), `start\ttitle` lines, soonest first |
 | `SUN` | sunrises and sunsets in the same format, for the date's More Info and the Sunrise and sunset complication |
-| `TZ2` | second zone for the GMT hand: `LABEL\toffset\tuntil\tnext` (seconds east of UTC; switches at `until`). Empty: UTC |
+| `TZ2` | second zone for the GMT hand: `LABEL\toffset\tuntil\tnext` (seconds east of UTC; switches at `until`). Empty: UTC. The settings page works out a city's clock changes for ten years, as its web view knows the time zones and PebbleKit JS may not |
 | `ICONS` | the phone's status icons: `phone_low,notifications:3,offline,music` (a `:n` count shows from 2). The watch adds no_phone, watch_low (≤ 20 %, not charging), quiet, alarm and charging itself (`src/c/icons.c`) |
 | `PHONE` | the phone's battery, "64" (`phone/phone_state`), for the Battery complication's More Info |
 | `LAYOUT` | each spot's complication, top to bottom: "date,airport,rain,temp,event" (`catalog.js`; "" leaves a spot empty) |
