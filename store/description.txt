@@ -3,6 +3,7 @@ A GMT watch with a pilot's briefing, built for Pebble Round 2.
 The hands come first: bold amber hour and minute hands, a blue GMT hand on a 24-hour numeral ring (UTC, or a second zone), and an optional second hand. Around them, quiet grey complications:
 
 - Your airport's METAR at a glance: flight category in its colour (VFR, MVFR, IFR, LIFR), ceiling, wind, and the TAF's next category change ("MVFR > IFR 19Z").
+- Runway crosswind: the runway the wind favours, the crosswind on it with gusts ("RWY 16R · X12G18"), amber at your own limit, and when the TAF gets there.
 - Rain: when it starts, or how long it will last.
 - Temperature and sky.
 - Your next calendar event with a countdown, when one is coming up in the next 18 hours.
@@ -16,6 +17,6 @@ Hard to see the hands without the backlight? Make them yellow, white, or white o
 
 A hand in the way? Flick three times and the hands step aside for five seconds, so you can read everything under them. You can swap the two gestures, or turn either off.
 
-Make it yours: the settings page is a picture of the face. Tap any spot and choose what it shows: date, airport weather, rain, temperature, sunrise and sunset, your next event, wind and altimeter, battery or steps (from the watch's health tracking), or nothing, down to just the hands and the GMT ring.
+Make it yours: the settings page is a picture of the face. Tap any spot and choose what it shows: date, airport weather, rain, temperature, sunrise and sunset, your next event, wind and altimeter, runway crosswind, battery or steps (from the watch's health tracking), or nothing, down to just the hands and the GMT ring.
 
 Weather from Open-Meteo, aviation reports from aviationweather.gov. No accounts or API keys.

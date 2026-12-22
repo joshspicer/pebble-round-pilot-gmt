@@ -19,6 +19,8 @@ static uint32_t slot_key(Slot s) {
     case SLOT_TZ2: return MESSAGE_KEY_TZ2;
     case SLOT_PHONE: return MESSAGE_KEY_PHONE;
     case SLOT_LAYOUT: return MESSAGE_KEY_LAYOUT;
+    case SLOT_RWY: return MESSAGE_KEY_RWY;
+    case SLOT_RWY2: return MESSAGE_KEY_RWY2;
     case SLOT_TAPE: return MESSAGE_KEY_TAPE;
     default: return MESSAGE_KEY_ICONS;
   }

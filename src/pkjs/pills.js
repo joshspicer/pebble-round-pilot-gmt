@@ -1,8 +1,9 @@
-// The face's pills as schedules: airport (METAR category, ceiling, TAF trend), wind, temperature, rain.
+// The face's pills as schedules: airport (METAR category, ceiling, TAF trend), wind, runway, temperature, rain.
 // A schedule is [[unix seconds, text], …] in time order; the face shows the last entry whose time has come.
 // Pure functions (no Pebble APIs), so tests/pills.test.js runs them in node.
 
 var taf = require('./taf');
+var runways = require('./runways');
 
 var DA_SHOWN = 1000;       // feet above the field the density altitude must be to show (airportMore)
 var REPORT_MAX_AGE = 3300; // an airport report older than this reads "KPAE -" (METARs come hourly)
@@ -13,7 +14,7 @@ function pad(n, w) { var s = String(Math.abs(n)); while (s.length < w) s = '0' +
 // Lowest BKN/OVC/OVX layer of a METAR's or TAF period's clouds.
 function ceilingLayer(m) {
   var best = null;
-  (m.clouds || []).forEach(function (c) {
+  taf.layers(m).forEach(function (c) {
     if (['BKN', 'OVC', 'OVX'].indexOf(c.cover) >= 0 && typeof c.base === 'number' && (!best || c.base < best.base)) best = c;
   });
   return best;
@@ -69,7 +70,8 @@ function windText(r) {
 }
 
 // A TAF's main line (taf.js periods: not TEMPO or PROB, and BECMG carrying on what it leaves out) as
-// [{ at, category }] in time order: at each group, each change, and `also` if given.
+// [{ at, category }] in time order: where it starts, each change to another category (a group may change only the
+// wind), and at `also` if given.
 function mainLine(groups, validTo, also) {
   var periods = taf.periods({ fcsts: groups, validTimeTo: validTo }), at = periods.map(function (p) { return p.start; });
   groups.forEach(function (g) { if (taf.MAIN.indexOf(g.fcstChange) >= 0) at.push(g.timeFrom); });
@@ -77,7 +79,9 @@ function mainLine(groups, validTo, also) {
   return at.sort(function (a, b) { return a - b; }).map(function (t) {
     var p = periods.filter(function (x) { return x.start <= t && !(x.end <= t); }).pop();
     return p && { at: t, category: p.category };
-  }).filter(function (c) { return c; });
+  }).filter(function (c, i, all) {
+    return c && (c.at === also || !all[i - 1] || all[i - 1].category !== c.category);
+  });
 }
 
 // The TAF's first main-line change to another category within the horizon.
@@ -139,7 +143,6 @@ function airportMore(r, id) {
   return [[0, parts.join(' · ')]];
 }
 
-// "A2995": hPa to inches of mercury, as US METARs give it.
 // Density altitude (ft), by the FAA's rules of thumb (Pilot's Handbook of Aeronautical Knowledge, FAA-H-8083-25,
 // ch. 4): pressure altitude is the field elevation plus 1,000 ft for each inch of mercury the altimeter
 // setting is below 29.92; density altitude adds 120 ft for each °C above the standard temperature there
@@ -156,6 +159,7 @@ function densityText(r) {
   return da !== null && da - r.elevation >= DA_SHOWN ? 'DA ' + Math.round(da / 100) * 100 : '';
 }
 
+// "A2995": hPa to inches of mercury, as US METARs give it.
 function altimeterText(r) { return 'A' + pad(Math.round(r.altimeter * 0.0295300 * 100), 4); }
 
 // The Wind complication: "WIND 18012G20", or "18012G20" where that doesn't fit (the watch takes the first
@@ -170,6 +174,40 @@ function wind(r) {
 function windMore(r) {
   if (!r || typeof r.altimeter !== 'number') return [];
   return [[0, altimeterText(r) + ' \u00b7 ^' + r.observed + '|' + altimeterText(r)]];
+}
+
+// The Runway crosswind complication: the runway the wind favours and the crosswind on it, "RWY 16R · X12G18", and
+// if it's to reach the settings' `limit` (knots; 0 for none) within the horizon, when and how much:
+// "RWY 16R · X8 > X18 21Z". A "!" first (the watch turns the line amber) once it's at the limit. A wind that
+// favours no runway (variable, or none known) shows as it is; calm hides. "RWY -" once the report is out of date.
+// ends, crosswinds: runways.js.
+function runway(r, ends, crosswinds, limit, now) {
+  var w = r && runways.wind({ wdir: r.windDirection, wspd: r.windSpeed, wgst: r.windGust });
+  if (!w || !w.speed) return [];
+  var f = runways.favoured(ends, w), stale = r.observed + REPORT_MAX_AGE;
+  var over = limit && f && runways.most(f) >= limit, text = windText(r), alts = ['WIND ' + text, text];
+  if (f && f.id) {
+    var x = 'X' + f.cross + (f.gust ? 'G' + f.gust : '');
+    alts = ['RWY ' + f.id + ' \u00b7 ' + x, f.id + ' ' + x, x];
+  }
+  var line = (over ? '!' : '') + alts.join('|'), out = [[0, line]];
+  var next = limit && !over && crosswinds.filter(function (c) {
+    return c.start > now && c.start <= now + HORIZON && c.knots >= limit;
+  })[0];
+  if (next) {
+    var then = ' > ' + trendText({ category: 'X' + next.knots, at: next.start });
+    out = [[0, alts.slice(0, 2).map(function (a) { return a + then; }).concat(line).join('|')]];
+    if (next.start < stale) out.push([next.start, line]);
+  }
+  return out.concat([[stale, 'RWY -']]);
+}
+
+// More Info: the headwind, and the side the crosswind is from.
+function runwayMore(r, ends) {
+  var f = r && runways.favoured(ends, runways.wind({ wdir: r.windDirection, wspd: r.windSpeed, wgst: r.windGust }));
+  if (!f || !f.id) return [];
+  var head = 'HEAD ' + f.head;
+  return [[0, f.cross ? [head + ' \u00b7 FROM ' + f.from, head + ' \u00b7 ' + f.from, head].join('|') : head]];
 }
 
 // "43° CLOUDY" (the watch drops the sky word if it doesn't fit), hidden at `until`.
@@ -245,6 +283,7 @@ function utf8Length(s) { return unescape(encodeURIComponent(s)).length; }
 
 module.exports = {
   parseMetar: parseMetar, densityAltitude: densityAltitude, trend: trend, tape: tape, trendText: trendText, airport: airport, airportMore: airportMore,
-  ceilingText: ceilingText, windText: windText, wind: wind, windMore: windMore, temperature: temperature, rain: rain, rainWindows: rainWindows,
+  ceilingText: ceilingText, windText: windText, wind: wind, windMore: windMore,
+  runway: runway, runwayMore: runwayMore, temperature: temperature, rain: rain, rainWindows: rainWindows,
   watchText: watchText, encode: encode, utf8Length: utf8Length
 };

@@ -1,5 +1,5 @@
 // Phone side of Pilot Briefing GMT (PebbleKit JS): fetches the local weather (Open-Meteo, no key) and an
-// airport's METAR and TAF (aviationweather.gov Data API, no key), turns them into the face's pill
+// airport's METAR, TAF and runways (aviationweather.gov Data API, no key), turns them into the face's pill
 // schedules (pills.js) and sends them. Sent on start and whenever the face asks (REFRESH: every 30
 // minutes, with More Info, on reconnect). README.md lists every message key.
 var pills = require('./pills');
@@ -9,8 +9,10 @@ var sources = require('./sources');
 var catalog = require('./catalog');
 var taf = require('./taf');
 var trips = require('./trips');
+var runways = require('./runways');
 
 var KEPT_FOR = 24 * 3600; // a kept answer stands in this long
+var RUNWAYS_FOR = 7 * KEPT_FOR; // an airport's runways aren't asked for again within this
 
 function get(url, done) {
   var x = new XMLHttpRequest();
@@ -29,7 +31,10 @@ function parse(text) {
 // `url`'s answer, kept in localStorage under `name`; when one doesn't come (no signal, a server down) the
 // last kept for the same URL stands in for a day, so the pills keep what they had rather than going blank.
 // A kept METAR still shows its age, and reads "KPAE -" once old (pills.js REPORT_MAX_AGE).
-function answer(name, url, done) {
+// With `fresh` (seconds), one kept less than that long ago is used without asking.
+function answer(name, url, done, fresh) {
+  var had = parse(localStorage.getItem(name));
+  if (fresh && had && had.url === url && Date.now() / 1000 - had.at < fresh) { done(parse(had.text)); return; }
   get(url, function (text) {
     var body = parse(text), now = Date.now() / 1000;
     if (body) {
@@ -37,15 +42,15 @@ function answer(name, url, done) {
       done(body);
       return;
     }
-    var kept = parse(localStorage.getItem(name));
-    done(kept && kept.url === url && now - kept.at < KEPT_FOR ? parse(kept.text) : null);
+    done(had && had.url === url && now - had.at < KEPT_FOR ? parse(had.text) : null);
   });
 }
 
 // Every key, so an emptied pill clears what the watch stored; `only` sends just the keys msg has (the
 // watch keeps each key on its own), for a calendar or battery update between refreshes.
 function send(msg, only) {
-  var keys = ['WX', 'WX2', 'RAIN', 'RAIN2', 'TEMP', 'TEMP2', 'EVENTS', 'TRIPS', 'SUN', 'TZ2', 'ICONS', 'PHONE', 'WIND', 'WIND2', 'TAPE'];
+  var keys = ['WX', 'WX2', 'RAIN', 'RAIN2', 'TEMP', 'TEMP2', 'EVENTS', 'TRIPS', 'SUN', 'TZ2', 'ICONS', 'PHONE', 'WIND', 'WIND2', 'TAPE',
+    'RWY', 'RWY2'];
   var out = {};
   keys.forEach(function (k) { if (!only || msg[k] !== undefined) out[k] = msg[k] === undefined ? '' : msg[k]; });
   var s = config.load();
@@ -118,19 +123,26 @@ function tripReports(done) {
   });
 }
 
-// The airport's report with its TAF trend (null: none), then done(report).
-function airportReport(id, done) {
+// The airport's report with its TAF trend (null: none) and, if asked for, its runways' ends and the crosswinds to
+// come on them, then done(report).
+function airportReport(id, across, done) {
   if (!id) { done(null); return; }
-  answer('metar', 'https://aviationweather.gov/api/data/metar?ids=' + id + '&format=json', function (list) {
+  var url = function (kind) { return 'https://aviationweather.gov/api/data/' + kind + '?ids=' + id + '&format=json'; };
+  answer('metar', url('metar'), function (list) {
     var r = list && list[0] ? pills.parseMetar(list[0]) : null;
     if (!r) { done(null); return; }
-    answer('taf', 'https://aviationweather.gov/api/data/taf?ids=' + id + '&format=json', function (tafs) {
+    answer('taf', url('taf'), function (tafs) {
       if (tafs && tafs[0]) {
         var now = Date.now() / 1000, periods = tafs[0].fcsts || [];
         r.trend = pills.trend(periods, r.category, now);
         r.tape = pills.tape(periods, r.category, now, tafs[0].validTimeTo, r.observed + 3600);
       }
-      done(r);
+      if (!across) { done(r); return; }
+      answer('airport', url('airport'), function (airports) {
+        r.ends = runways.ends(airports && airports[0]);
+        r.crosswinds = runways.timeline(r.ends, list[0], tafs && tafs[0]);
+        done(r);
+      }, RUNWAYS_FOR);
     });
   });
 }
@@ -184,12 +196,16 @@ function refresh() {
   var need = catalog.needs(s.layout);
   var airport = need.airport ? s.airport : '';
   var forecast = need.forecast;
-  airportReport(airport, function (r) {
+  airportReport(airport, need.runways, function (r) {
     if (airport) {
       msg.WX = pills.encode(pills.airport(r, s.airport));
       msg.WX2 = pills.encode(pills.airportMore(r, s.airport));
       msg.WIND = pills.encode(pills.wind(r));
       msg.WIND2 = pills.encode(pills.windMore(r));
+      if (r && r.ends) {
+        msg.RWY = pills.encode(pills.runway(r, r.ends, r.crosswinds, s.limit, Date.now() / 1000));
+        msg.RWY2 = pills.encode(pills.runwayMore(r, r.ends));
+      }
       msg.TAPE = r && r.tape ? pills.encode(r.tape) : ''; // none: the airport has no TAF ("NO TAF")
     }
     if (!forecast) { done(); return; }

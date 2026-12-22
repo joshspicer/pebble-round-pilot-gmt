@@ -51,6 +51,7 @@ var STYLE = [
   'input[type=checkbox]:checked{background:#34c759}input[type=checkbox]::after{content:"";position:absolute;',
   'top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:#fff;transition:left .2s;',
   'box-shadow:0 1px 3px rgba(0,0,0,.3)}input[type=checkbox]:checked::after{left:22px}',
+  'select{font:inherit;color:var(--fg);background:var(--bg);border:0;border-radius:8px;padding:8px}',
   'input[type=text]{font:inherit;width:5.5em;text-transform:uppercase;background:var(--bg);color:var(--fg);',
   'border:1px solid var(--line);border-radius:8px;padding:6px 8px;text-align:center}',
   '.bar{position:fixed;left:0;right:0;bottom:0;padding:12px 16px calc(12px + env(safe-area-inset-bottom));',
@@ -337,8 +338,15 @@ function pageScript(CAT, S) {
     document.getElementById(k).checked = !!S[k];
   });
   document.getElementById('airport').value = S.airport || '';
+  CAT.LIMITS.forEach(function (l) {
+    var o = el('option', '', l.name);
+    o.value = l.id;
+    document.getElementById('limit').appendChild(o);
+  });
+  document.getElementById('limit').value = S.limit;
   document.getElementById('save').onclick = function () {
-    var v = { airport: document.getElementById('airport').value, layout: layout, ring: ring, hands: hands, more: picked.more, hide: picked.hide };
+    var v = { airport: document.getElementById('airport').value, limit: document.getElementById('limit').value, layout: layout,
+      ring: ring, hands: hands, more: picked.more, hide: picked.hide };
     ['fahrenheit', 'seconds', 'bold', 'icons', 'demo'].forEach(function (k) {
       v[k] = document.getElementById(k).checked;
     });
@@ -357,8 +365,8 @@ function toggle(id, label, sub) {
 }
 
 function html(settings, catalog) {
-  var cat = { SPOTS: catalog.SPOTS, COMPS: catalog.COMPS, TEXT: catalog.TEXT, RINGS: catalog.RINGS, HANDS: catalog.HANDS, GESTURES: catalog.GESTURES,
-    ACTIONS: catalog.ACTIONS,
+  var cat = { SPOTS: catalog.SPOTS, COMPS: catalog.COMPS, TEXT: catalog.TEXT, RINGS: catalog.RINGS, HANDS: catalog.HANDS,
+    LIMITS: catalog.LIMITS, GESTURES: catalog.GESTURES, ACTIONS: catalog.ACTIONS,
     DEFAULT_LAYOUT: catalog.DEFAULT_LAYOUT };
   return '<!DOCTYPE html><html><head><meta charset="utf-8">' +
     '<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">' +
@@ -378,7 +386,9 @@ function html(settings, catalog) {
     '<h2>Weather</h2><div class="group">' +
     '<label class="row"><div class="text"><div>Airport</div><div class="sub">ICAO code for METAR and TAF; ' +
     'blank for none</div></div><input type="text" id="airport" maxlength="4" autocapitalize="characters">' +
-    '</label>' + toggle('fahrenheit', 'Fahrenheit', 'Used if the watch doesn’t give its own unit') +
+    '</label><label class="row"><div class="text"><div>Your crosswind limit</div><div class="sub">Runway crosswind turns ' +
+    'amber from it, gusts and all, and says when the TAF gets there</div></div><select id="limit"></select></label>' +
+    toggle('fahrenheit', 'Fahrenheit', 'Used if the watch doesn’t give its own unit') +
     '</div><h2>Other</h2><div class="group">' + toggle('demo', 'Sample data', 'For screenshots') + '</div>' +
     '<div class="bar"><button id="save">Save</button></div>' +
     '<script>(' + pageScript.toString() + ')(' + json(cat) + ',' + json(settings) + ');' +

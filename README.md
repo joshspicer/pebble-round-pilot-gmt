@@ -90,6 +90,7 @@ with what has data, so nothing jumps when data comes and goes.
 | Next event | "16:00 Standup" in a pill; the two-line card. Hidden unless one starts within 18 hours | the event after, if it's within 18 hours too | pills, card |
 | Battery | "WATCH 80%" ("CHARGING 80%") | "PHONE 64%" | pills |
 | Wind | "WIND 18012G20" from the airport's METAR ("18012G20" in a side pill) | the altimeter and the report's age, "A2995 · 12m" | pills |
+| Runway crosswind | "RWY 16R · X12G18": the runway the wind favours and the knots across it. Amber at your limit (a setting) or over; "16R X8 > X18 21Z" when the TAF gets there within 6 hours. Hidden when calm | the headwind and the side it's from, "HEAD 17 · FROM RIGHT" | pills |
 | Steps | "4,210 STEPS" (the watch's health tracking) | "3.4 KM · 210 KCAL" | pills |
 | Forecast tape | the airport's TAF as a strip of flight-category colours from now to 6 hours ahead, Zulu hours above it as room allows, a tick at your next event; "NO TAF" for an airport without one | the whole forecast, up to a day | pills |
 
@@ -149,7 +150,7 @@ pebble sdk install latest                       # SDK 4.44: about 235 MB with th
 pebble build                                    # build/pilot-briefing-gmt.pbw
 pebble install --emulator gabbro                # Round 2 emulator (it runs on UTC)
 pebble screenshot --emulator gabbro --no-open main.png
-node tests/pills.test.js                        # the phone-side pill logic
+npm test                                        # the phone side
 ```
 
 In the emulator, the face shows sample data (`src/pkjs/demo.js`) until settings are saved. On a phone,
@@ -202,6 +203,7 @@ and stale reports ("KPAE -") change on time with the phone away. Each value is a
 | `LAYOUT` | each spot's complication, top to bottom: "date,airport,rain,temp,event" (`catalog.js`; "" leaves a spot empty) |
 | `OPTIONS` | the settings page's switches as bits: 1 second hand, 2 bolder hands, 4 status icons; then two bits each for the ring's style at 8 (0 24-hour GMT, 1 current GMT hour only, 2 12-hour ticks, 3 12-hour numerals), More Info's gesture at 32 and hiding's at 128 (0 two flicks, 1 three flicks, 2 off), and the hands' colour at 512 (0 amber, 1 yellow, 2 white, 3 white while the light is off) |
 | `WIND`, `WIND2` | "WIND 18012G20\|18012G20", then "WIND -" once the report is out of date; "A2995 · ^<observed>\|A2995". After a `\|` come shorter wordings, longest first: the watch shows the first that fits (`comps.c` slot_piece) |
+| `RWY`, `RWY2` | "RWY 16R · X12G18\|16R X12G18\|X12G18", wordings as in `WIND`, a "!" before them all at the crosswind limit or over (amber), then "RWY -" once the report is out of date; "HEAD 17 · FROM RIGHT" and shorter |
 | `TRIPS` | the forecasts for events that name airports, at the event's start: `KPAE:MVFR/IFR KBOI:VFR` (MVFR, maybe IFR), nothing after the colon for none |
 | `TAPE` | the Forecast tape: flight categories as `start\tCATEGORY` lines, the report's category from 0, the TAF's from an hour after the report, and each main-line TAF change (base, FM, BECMG; not TEMPO or PROB) after it, then `validTo\t` where the forecast ends. Empty: no TAF |
 | `REFRESH` | watch → phone: send everything again (every 30 minutes, with More Info, on reconnect) |
@@ -210,6 +212,11 @@ The phone side is PebbleKit JS (`src/pkjs`). It needs no API keys: Open-Meteo fo
 15-minute rain forecast, high/low, rain chance and sunrise/sunset, and the aviationweather.gov Data API
 for the METAR and TAF. `pills.js` turns them into schedules; `tests/pills.test.js` covers it. Settings are on
 the face's settings page in the Pebble app.
+
+The runways come from the same API's `/api/data/airport`, once a week (`runways.js`). The favoured one is the one
+most into the wind (of parallels, the longest); the tower may have another in use. Winds are from true north, and
+the API gives some runways' true headings and others' magnetic ones, so each is matched to the runway's number (its
+magnetic heading) with the airport's variation. Without a variation there's no telling, and the pill shows the wind.
 
 When an answer doesn't come (no signal, a server down), the last one from the same address stands in for up
 to a day (kept in the phone's localStorage), so the pills keep what they had rather than going blank. A

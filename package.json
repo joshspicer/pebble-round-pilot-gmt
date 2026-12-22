@@ -1,14 +1,14 @@
 {
   "name": "pilot-briefing-gmt",
   "author": "Josh Spicer",
-  "version": "1.20.0",
+  "version": "1.21.0",
   "keywords": [
     "pebble-app"
   ],
   "private": true,
   "dependencies": {},
   "scripts": {
-    "test": "node tests/pills.test.js && node tests/trips.test.js"
+    "test": "node tests/pills.test.js && node tests/trips.test.js && node tests/runways.test.js"
   },
   "pebble": {
     "displayName": "Pilot Briefing GMT",
@@ -44,7 +44,9 @@
       "WIND",
       "WIND2",
       "TAPE",
-      "TRIPS"
+      "TRIPS",
+      "RWY",
+      "RWY2"
     ],
     "resources": {
       "media": []
@@ -72,7 +74,7 @@
             "aviationweather.gov"
           ]
         },
-        "reason": "To get your airport's METAR and TAF",
+        "reason": "To get your airport's METAR, TAF and runways",
         "required": true
       },
       {

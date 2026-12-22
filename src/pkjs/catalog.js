@@ -36,7 +36,10 @@ var COMPS = [
   { id: 'battery', name: 'Battery', info: 'Phone battery',
     rest: ['WATCH 80%', 'BATT 80%', '80%'], more: ['PHONE 64%', '64%'] },
   { id: 'wind', name: 'Wind', info: 'Altimeter and the report\u2019s age', needs: 'airport',
-    rest: ['WIND 18012G20', '18012G20'], more: ['A2995 \u00b7 12m', 'A2995'] },
+    rest: ['WIND 21012G20', '21012G20'], more: ['A2995 \u00b7 12m', 'A2995'] },
+  { id: 'runway', name: 'Runway crosswind', info: 'The headwind, and the side the crosswind is from',
+    needs: ['airport', 'runways'], rest: ['RWY 16R \u00b7 X6G10 > X24 19Z', '16R X6G10 > X24 19Z', 'RWY 16R \u00b7 X6G10', '16R X6G10', 'X6G10'],
+    more: ['HEAD 10 \u00b7 FROM RIGHT', 'HEAD 10 \u00b7 RIGHT', 'HEAD 10'] },
   { id: 'steps', name: 'Steps', info: 'Distance and calories',
     rest: ['4,210 STEPS', '4,210'], more: ['3.4 KM \u00b7 210 KCAL', '3.4 KM'] },
   // tape: the preview's strip instead of text, [category, hours] from now (src/c/tape.c), over `hours`.
@@ -68,6 +71,9 @@ var HANDS = [
   { id: 'white', name: 'White', sub: 'The brightest without the backlight', at: '#ffffff' },
   { id: 'auto', name: 'White when the light\u2019s off', sub: 'Amber while the backlight is on', at: '#ffffff' }
 ];
+
+// The crosswind limits to choose from, in knots; 0 for none (pills.js runway).
+var LIMITS = [0, 5, 8, 10, 12, 15, 20, 25, 30].map(function (k) { return { id: k, name: k ? k + ' kt' : 'None' }; });
 
 // The gestures, in the watch's Gesture order (src/c/draw.h), and the actions that each take one of them.
 var GESTURES = [
@@ -112,16 +118,16 @@ function layoutText(layout) {
   return SPOTS.map(function (s) { return layout[s.id] || ''; }).join(',');
 }
 
-// What the phone has to fetch for this layout: { airport, forecast }.
+// What the phone has to fetch for this layout: { airport, runways, forecast }.
 function needs(layout) {
-  var out = { airport: false, forecast: false };
+  var out = { airport: false, runways: false, forecast: false };
   SPOTS.forEach(function (s) {
     var c = comp(layout[s.id]);
-    if (c && c.needs) out[c.needs] = true;
+    [].concat((c && c.needs) || []).forEach(function (n) { out[n] = true; });
   });
   return out;
 }
 
-module.exports = { SPOTS: SPOTS, COMPS: COMPS, TEXT: TEXT, RINGS: RINGS, HANDS: HANDS, GESTURES: GESTURES, ACTIONS: ACTIONS,
+module.exports = { SPOTS: SPOTS, COMPS: COMPS, TEXT: TEXT, RINGS: RINGS, HANDS: HANDS, LIMITS: LIMITS, GESTURES: GESTURES, ACTIONS: ACTIONS,
   DEFAULT_LAYOUT: DEFAULT_LAYOUT, comp: comp, fits: fits,
   normalized: normalized, layoutText: layoutText, needs: needs };

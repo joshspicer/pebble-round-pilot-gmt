@@ -6,6 +6,7 @@ var config;
 global.localStorage = { s: {}, getItem: function (k) { return this.s[k] || null; }, setItem: function (k, v) { this.s[k] = v; } };
 config = require('../src/pkjs/config');
 var catalog = require('../src/pkjs/catalog');
+var taf = require('../src/pkjs/taf');
 var texts = function (s) { return s.map(function (e) { return e[1]; }); };
 var n = 0;
 function test(name, fn) { fn(); n++; console.log('ok ' + n + ' ' + name); }
@@ -49,6 +50,8 @@ test('TAF trend from a real forecast', function () {
     { timeFrom: 3000, timeTo: 4000, fcstChange: 'BECMG', wspd: 20 }];
   assert.strictEqual(p.trend(windy, 'IFR', 10), null);
   assert.deepStrictEqual(p.tape(windy, 'IFR', 10, 9000), [[0, 'IFR'], [9000, '']]);
+  // Nor does it make the forecast's category news: it was IFR all along, though the report says better.
+  assert.strictEqual(p.trend(windy, 'VFR', 10), null);
   // A report better than the forecast stands for its hour, then the forecast does.
   assert.deepStrictEqual(p.tape(windy, 'VFR', 10, 9000, 2000), [[0, 'VFR'], [2000, 'IFR'], [9000, '']]);
 });
@@ -61,6 +64,24 @@ test('altimeter, temperatures, wind and ceiling', function () {
   assert.strictEqual(p.ceilingText(g), '2 1/2SM');
   assert.strictEqual(p.windText(p.parseMetar({ wdir: 'VRB', wspd: 3 })), 'VRB03');
   assert.strictEqual(p.ceilingText(p.parseMetar({ fltCat: 'LIFR', clouds: [{ cover: 'OVX', base: 200 }] })), 'VV002');
+});
+
+test('runway crosswind: the favoured runway, the limit, and when the TAF gets there', function () {
+  var runways = require('../src/pkjs/runways');
+  var ends = runways.ends({ magdec: '16E', runways: [{ id: '16R/34L', dimension: '9010x150', alignment: 179 }] });
+  var at = function (wdir, wspd, wgst) { return p.parseMetar({ icaoId: 'KPAE', obsTime: 1000000, wdir: wdir, wspd: wspd, wgst: wgst }); };
+  var later = [{ start: 1000000, end: 1015200, knots: 6 }, { start: 1015200, end: 1030000, knots: 18 }]; // 18:00Z
+  var plain = 'RWY 16R \u00b7 X10G15|16R X10G15|X10G15';
+  assert.deepStrictEqual(p.runway(at(209, 20, 30), ends, later, 0, 1000000), [[0, plain], [1003300, 'RWY -']]);
+  assert.deepStrictEqual(p.runway(at(209, 20, 30), ends, later, 15, 1000000), [[0, '!' + plain], [1003300, 'RWY -']]);
+  assert.deepStrictEqual(p.runway(at(209, 12), ends, later, 15, 1000000),
+    [[0, 'RWY 16R \u00b7 X6 > X18 18Z|16R X6 > X18 18Z|RWY 16R \u00b7 X6|16R X6|X6'], [1003300, 'RWY -']]);
+  assert.deepStrictEqual(p.runwayMore(at(209, 20), ends), [[0, 'HEAD 17 \u00b7 FROM RIGHT|HEAD 17 \u00b7 RIGHT|HEAD 17']]);
+  // Variable: the wind as it is, all of it maybe across. No runways known: the wind. Calm, or no report: hidden.
+  assert.deepStrictEqual(p.runway(at('VRB', 6), ends, [], 5, 1000000)[0], [0, '!WIND VRB06|VRB06']);
+  assert.deepStrictEqual(p.runway(at(209, 20), [], [], 15, 1000000)[0], [0, 'WIND 20920|20920']);
+  assert.deepStrictEqual([p.runway(at(0, 0), ends, [], 15, 0), p.runway(null, ends, [], 15, 0), p.runwayMore(at('VRB', 6), ends)],
+    [[], [], []]);
 });
 
 test('density altitude: shown on a hot or high day, after the altimeter', function () {
@@ -120,8 +141,8 @@ test('wind: METAR wind with a shorter wording, the altimeter on a tap', function
 });
 
 test('settings page round trip', function () {
-  assert.strictEqual(config.normalized('pae'), 'KPAE');
-  assert.strictEqual(config.normalized('KPAEX'), '');
+  assert.strictEqual(taf.airport('pae'), 'KPAE');
+  assert.strictEqual(taf.airport('KPAEX'), '');
   assert.ok(config.save(encodeURIComponent(JSON.stringify({ airport: 'sea', fahrenheit: false, seconds: false,
     layout: { top: 'steps', wide: 'event', left: '', right: 'nonsense', card: 'rain' } }))));
   var s = config.load();
@@ -166,15 +187,18 @@ test('settings: defaults, choices, and the watch\'s OPTIONS bits', function () {
   config.save(encodeURIComponent(JSON.stringify({ ring: 'sundial', hands: 'neon', more: 'swipe', hide: 'hold' })));
   s = config.load();
   assert.deepStrictEqual([s.ring, s.hands, s.more, s.hide], ['gmt', 'amber', 'two_flicks', 'three_flicks']);
-  config.save(encodeURIComponent(JSON.stringify({ more: 'three_flicks', hide: 'three_flicks' })));
+  assert.strictEqual(s.limit, 0);
+  config.save(encodeURIComponent(JSON.stringify({ limit: '15', more: 'three_flicks', hide: 'three_flicks' })));
+  assert.strictEqual(config.load().limit, 15); // the page's menu gives text
   assert.strictEqual(config.load().hide, 'off');
   localStorage.s = {};
 });
 
 test('catalog: what each layout fetches, and what fits where', function () {
   assert.deepStrictEqual(catalog.needs({ top: 'steps', wide: 'battery', left: '', right: '', card: '' }),
-    { airport: false, forecast: false });
-  assert.deepStrictEqual(catalog.needs({ top: 'date', wide: 'airport' }), { airport: true, forecast: true });
+    { airport: false, runways: false, forecast: false });
+  assert.deepStrictEqual(catalog.needs({ top: 'date', wide: 'airport' }), { airport: true, runways: false, forecast: true });
+  assert.deepStrictEqual(catalog.needs({ top: 'runway' }), { airport: true, runways: true, forecast: false });
   assert.ok(catalog.fits('event', 'card') && !catalog.fits('steps', 'card') && catalog.fits('steps', 'left'));
   // Every complication the phone offers is one the watch knows (src/c/comps.c kIds).
   var c = require('fs').readFileSync(__dirname + '/../src/c/comps.c', 'utf8');

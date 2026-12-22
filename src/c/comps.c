@@ -17,7 +17,7 @@
 
 static const char *const kIds[COMP_COUNT] = {
   "", "date", "airport", "rain", "temp", "sun", "event", "battery", "steps", "wind",
-  "tape",
+  "tape", "runway",
 };
 
 Comp comp_from_id(const char *id, size_t len) {
@@ -98,13 +98,15 @@ static bool airport_piece(const FaceState *st, int room, Piece *out) {
 }
 
 // A slot's pill as the phone wrote it, its tokens expanded (text_expand). The phone may give shorter
-// wordings after a "|", longest first ("WIND 180@12|180@12"): the first that fits shows.
+// wordings after a "|", longest first ("WIND 180@12|180@12"): the first that fits shows. A "!" before
+// them all marks one to be careful of (Piece warn).
 static bool slot_piece(Slot slot, const FaceState *st, int room, Piece *out) {
-  char line[sizeof(out->text)], *alts[4];
+  char line[sizeof(out->text)], *alts[5];
   data_pill(slot, st->more, st->now, line, sizeof(line));
   text_expand(line, sizeof(line), st->now, room);
+  out->warn = line[0] == '!';
   int n = 0;
-  for (char *p = line; p && n < 4; n++) {
+  for (char *p = line + out->warn; p && n < 5; n++) {
     alts[n] = p;
     p = strchr(p, '|');
     if (p) *p++ = '\0';
@@ -219,6 +221,7 @@ bool comp_piece(Comp c, const FaceState *st, int room, Piece *out) {
     case COMP_BATTERY: return battery_piece(st, room, out);
     case COMP_STEPS: return steps_piece(st, room, out);
     case COMP_WIND: return slot_piece(SLOT_WIND, st, room, out);
+    case COMP_RUNWAY: return slot_piece(SLOT_RWY, st, room, out);
     case COMP_TAPE: return tape_piece(st, room, out);
     default: return false;
   }
@@ -239,7 +242,7 @@ int piece_width(const Piece *p) {
 void piece_draw(GContext *ctx, const Piece *p, GRect r, const Palette *pal) {
   if (p->kind == PIECE_WX) { text_wx(ctx, p->text, r, p->stale, pal); return; }
   if (p->kind == PIECE_TAPE) { tape_draw(ctx, r, p->width, p->now, p->more, pal); return; }
-  graphics_context_set_text_color(ctx, pal->text);
+  graphics_context_set_text_color(ctx, p->warn ? pal->soon : pal->text);
   if (p->kind == PIECE_TEXT) { text_in(ctx, p->text, text_small(), r); return; }
   int x = r.origin.x + (r.size.w - piece_width(p)) / 2;
   for (int i = 0; i < p->suns; i++) {
