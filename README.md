@@ -57,11 +57,11 @@ temperature, wind, sunrise and sunset, battery, steps) and turns on the status i
   12-hour dial: the 24-hour GMT ring; GMT with only the current hour's numeral (the one you read); or a local
   12-hour dial, as ticks or numerals at every other dot, with the GMT hour's numeral still showing (it takes
   the place of a local mark it lands on). The dots for every hour stay in all of them.
-- **Or big digits** (settings page, The time): the time in the largest number font that fits any time
+- **Or big digits** (settings page, Time): the time in the largest number font that fits any time
   (`src/c/digits.c`), in the hands' colour, with the GMT time beside it in the GMT hand's blue. The ring lights
   the current GMT hour's numeral. The spots stack in rows around the digits, and rows with nothing in them
   close up. The face redraws once a minute, and there are no hands to hide, so that gesture is off.
-- **Hands for a glance without the backlight** (settings page, Hands). Unlit, the screen shows by the
+- **Hands for a glance without the backlight** (settings page, Time). Unlit, the screen shows by the
   light it reflects, and amber (FFAA00) reflects no blue and only part of the green, so it
   reads dimmer than it looks lit. Yellow (FFFF00) reflects nearly what white does, and white the most; or
   the hands can be white while the light is off and amber while it's on (BacklightService, subscribed only
@@ -105,7 +105,8 @@ How it's built:
 - **Phone:** `src/pkjs/catalog.js` lists the spots and complications once, with each one's wordings
   (longest first, at rest and in More Info) for the settings page's preview, which fits them as the watch does. The settings page
   (`settings_page.js`) draws its picker from it, `index.js` fetches only what the layout `needs`, and the
-  watch gets the layout as `LAYOUT`.
+  watch gets the layout as `LAYOUT`. The page's look and its Save are `settings_shell.js`, the same file as in
+  [Round Timeline](https://github.com/joshspicer/pebble-round-timeline); a setting both faces have reads the same.
 
 ## Pebble SDK 2026 features used
 

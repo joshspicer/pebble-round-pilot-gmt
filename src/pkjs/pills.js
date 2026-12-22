@@ -119,7 +119,7 @@ function airportLine(category, ceiling, wind, trendStr) {
 }
 
 function airport(r, id) {
-  if (!r) return [[0, 'NO DATA']];
+  if (!r) return [[0, id + ' -']]; // as once a report is out of date
   var stale = r.observed + REPORT_MAX_AGE, out = [];
   var line = function (t) { return airportLine(r.category, ceilingText(r), windText(r), t); };
   out.push([0, line(r.trend ? trendText(r.trend) : '')]);

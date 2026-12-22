@@ -24,7 +24,7 @@ typedef struct {
   PieceKind kind;
   char text[96];
   bool warn;          // PIECE_TEXT: over the settings' limit, in amber
-  bool stale;         // PIECE_WX: the whole line grey
+  bool stale;         // out of date, or nothing to say: the whole line muted
   time_t sun[2];      // PIECE_SUN: up to two times, soonest first ...
   bool rise[2];       // ... and whether each is a sunrise
   int suns;

@@ -18,7 +18,7 @@ test('airport schedule drops the trend then goes stale', function () {
   var s = p.airport(r, 'KPAE');
   assert.deepStrictEqual(s.map(function (e) { return e[0]; }), [0, 1000800, 1003300]);
   assert.deepStrictEqual(texts(s), ['MVFR · OVC015 · 18012 > IFR 14Z', 'MVFR · OVC015 · 18012', 'KPAE -']);
-  assert.deepStrictEqual(texts(p.airport(null, 'KXXX')), ['NO DATA']);
+  assert.deepStrictEqual(texts(p.airport(null, 'KXXX')), ['KXXX -']);
 });
 
 test('airport: a TAF change hours after the report goes stale still shows', function () {
@@ -236,7 +236,7 @@ test('settings page: a data URL whose script runs', function () {
   var html = decodeURIComponent(url.slice(url.indexOf(',') + 1));
   var script = html.slice(html.indexOf('<script>') + 8, html.indexOf('</script>'));
   assert.doesNotThrow(function () { new Function(script); }); // it parses
-  assert.ok(html.indexOf('Tap a spot') > 0 && html.indexOf('id="seconds"') > 0);
+  assert.ok(html.indexOf('Tap a spot') > 0 && html.indexOf('return_to') > 0 && html.indexOf('id="seconds"') > 0);
 });
 
 test('plugin sources: calendar events, phone battery, units', function () {

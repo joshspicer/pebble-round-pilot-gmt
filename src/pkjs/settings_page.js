@@ -1,10 +1,40 @@
-// The settings page the Pebble app opens for the face: a data: URL, so nothing is hosted. Its top is a
-// preview of the round face: tap a spot to pick what it shows from the complications that fit there
-// (catalog.js). Below are the switches and the airport. Save returns everything through
-// pebblejs://close#<json> (config.js save). The page sets every colour itself, following the phone's light
-// or dark mode, because the Pebble app shows it on its own background (sometimes dark).
+// The settings page the Pebble app opens for the face. Its top is a preview of the round face: tap a spot to pick
+// what it shows from the complications that fit there (catalog.js). The rest, in the order of the page: the time,
+// the ring, the status icons, the gestures and the weather. Save returns everything (settings_shell.js).
+var shell = require('./settings_shell');
 
-var STYLE = require('./settings_style');
+var STYLE = [
+  '.hint{color:var(--muted);font-size:14px;text-align:center;margin:10px 0 0}',
+  '#face{position:relative;width:min(300px,84vw);aspect-ratio:1;margin:0 auto;border-radius:50%;',
+  'background:#000;box-shadow:0 0 0 6px #8e8e93,0 0 0 9px #3a3a3c;overflow:hidden;font-weight:700;',
+  '-webkit-user-select:none;user-select:none}',
+  '.spot{position:absolute;display:flex;align-items:center;justify-content:center;border:2px solid #555;',
+  'color:#bbb;background:#000;border-radius:999px;white-space:nowrap;overflow:hidden;cursor:pointer;',
+  'font-family:-apple-system,system-ui,sans-serif;transition:color .2s,border-color .2s}',
+  '.tape{position:relative;align-self:stretch;flex:1}.tape i,.tape b{position:absolute;top:62%;height:20%}',
+  '.tape b{width:1px;background:#000}.tape span{position:absolute;top:2%;transform:translateX(-50%);color:inherit}',
+  '.tape:before{content:"";position:absolute;left:0;top:55%;height:34%;width:2px;background:currentColor}',
+  '.fit{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
+  '#face.more .spot{color:#fff;border-color:#aaa}#face.more .num{color:#3fa9f5}',
+  '#mode{display:flex;width:fit-content;margin:0 auto 14px;background:var(--card);border-radius:9px;padding:2px}',
+  '#mode button{font:600 13px -apple-system,sans-serif;border:0;background:none;color:var(--muted);',
+  'padding:6px 14px;border-radius:7px}#mode button.on{background:var(--accent);color:#fff}',
+  '.spot.card{border-radius:10px;flex-direction:column;line-height:1.2}',
+  '.spot.empty{border-style:dashed;color:#555}.spot.sel{border-color:var(--accent);color:#fff;',
+  'box-shadow:0 0 0 2px rgba(10,132,255,.45)}',
+  '.num{position:absolute;color:#1f6f9f;transform:translate(-50%,-50%);font-family:-apple-system,sans-serif}',
+  '.num.dot{width:2px;height:2px;border-radius:50%;background:#1f6f9f}.num.gmt{color:#00aaff}',
+  '.num.local{color:#aa5500}.num.tick{background:#aa5500;border-radius:1px}',
+  '#face.more .num.local{color:#ffaa00}#face.more .num.tick{background:#ffaa00}',
+  '.hand{position:absolute;left:50%;top:50%;transform-origin:0 50%;border-radius:4px;pointer-events:none;',
+  'box-shadow:0 0 0 2px #000}.hand.dot{border-radius:50%;margin:0;transform:none}',
+  '.time{position:absolute;left:0;right:0;display:flex;align-items:center;justify-content:center;pointer-events:none}',
+  '.time span{color:#00aaff;text-align:center;line-height:1.25}.digital .hands,#fill{display:none}.digital #fill{display:block}',
+  '.chip{font-size:12px;font-weight:700;border:1.5px solid var(--line);border-radius:999px;padding:3px 8px;',
+  'display:block;color:var(--muted);max-width:42%;flex:none}.chip.strip{display:flex;width:104px;height:26px}',
+  '.sub.also{color:var(--accent)}.link{display:block;margin:10px auto 0;font:15px -apple-system,sans-serif;',
+  'background:none;border:0;color:var(--accent);padding:8px}'
+].join('');
 
 // Runs in the page, as source text: keep it to what an older web view understands (no arrows or let).
 function pageScript(CAT, S) {
@@ -242,8 +272,9 @@ function pageScript(CAT, S) {
   // An action's gestures: one each, so picking one another action has moves it here, and that one goes off.
   function drawGestures(action) {
     var other = CAT.ACTIONS.filter(function (a) { return a.id !== action.id; })[0];
+    function moves(id) { return picked[other.id] === id && !(other.id === 'hide' && time === 'digital'); }
     drawChoices(action.id, CAT.GESTURES.map(function (g) {
-      var sub = g.id === 'off' ? action.off : picked[other.id] === g.id ? 'Now ' + other.does + ': picking it moves it here' : g.sub;
+      var sub = g.id === 'off' ? action.off : moves(g.id) ? 'Now ' + other.does + ': picking it moves it here' : g.sub;
       return { id: g.id, name: g.name, sub: sub };
     }), picked[action.id], function (id) {
       if (id !== 'off' && picked[other.id] === id) picked[other.id] = 'off';
@@ -259,7 +290,7 @@ function pageScript(CAT, S) {
       var row = el('button', 'row'), text = el('div', 'text');
       row.appendChild(el('div', 'check', chosen === r.id ? '\u2713' : ''));
       text.appendChild(el('div', '', r.name));
-      text.appendChild(el('div', 'sub', r.sub));
+      if (r.sub) text.appendChild(el('div', 'sub', r.sub));
       row.appendChild(text);
       row.onclick = function () { pick(r.id); render(); };
       list.appendChild(row);
@@ -276,9 +307,8 @@ function pageScript(CAT, S) {
     drawMode();
     drawFace();
     drawPicker();
-    drawChoices('rings', CAT.RINGS, ring, function (id) { ring = id; });
+    drawChoices('ring', CAT.RINGS, ring, function (id) { ring = id; });
     drawChoices('times', CAT.TIMES, time, function (id) { time = id; });
-    drawChoices('hands', CAT.HANDS, hands, function (id) { hands = id; });
     CAT.ACTIONS.forEach(drawGestures);
     document.getElementById('restore').style.display = isDefault() ? 'none' : '';
   }
@@ -299,68 +329,58 @@ function pageScript(CAT, S) {
     document.getElementById(k).checked = !!S[k];
   });
   document.getElementById('airport').value = S.airport || '';
-  CAT.LIMITS.forEach(function (l) {
-    var o = el('option', '', l.name);
-    o.value = l.id;
-    document.getElementById('limit').appendChild(o);
-  });
-  document.getElementById('limit').value = S.limit;
+  function menu(id, options, chosen) {
+    options.forEach(function (o) {
+      var e = el('option', '', o.name);
+      e.value = o.id;
+      document.getElementById(id).appendChild(e);
+    });
+    document.getElementById(id).value = chosen;
+  }
+  menu('limit', CAT.LIMITS, S.limit);
+  menu('hands', CAT.HANDS, hands);
+  document.getElementById('hands').onchange = function () { hands = this.value; render(); };
   document.getElementById('save').onclick = function () {
     var v = { airport: document.getElementById('airport').value, limit: document.getElementById('limit').value, layout: layout,
       ring: ring, time: time, hands: hands, more: picked.more, hide: picked.hide };
     ['fahrenheit', 'seconds', 'bold', 'icons', 'demo'].forEach(function (k) {
       v[k] = document.getElementById(k).checked;
     });
-    location.href = 'pebblejs://close#' + encodeURIComponent(JSON.stringify(v));
+    finish(v);
   };
   window.onresize = drawFace;
   render();
 }
 
-// JSON safe inside a <script>: no "</script>" can end it early.
-function json(v) { return JSON.stringify(v).replace(/</g, '\\u003c'); }
-
-function toggle(id, label, sub, cls) {
+// A setting's row: its name, a line of help, and its control.
+function row(label, sub, control, cls) {
   return '<label class="row ' + (cls || '') + '"><div class="text"><div>' + label + '</div>' +
-    (sub ? '<div class="sub">' + sub + '</div>' : '') + '</div><input type="checkbox" id="' + id + '"></label>';
+    (sub ? '<div class="sub">' + sub + '</div>' : '') + '</div>' + control + '</label>';
 }
+function toggle(id, label, sub, cls) { return row(label, sub, '<input type="checkbox" id="' + id + '">', cls); }
+function menu(id, label, sub) { return row(label, sub, '<select id="' + id + '"></select>'); }
+function group(rows) { return '<div class="group">' + rows + '</div>'; }
 
-function html(settings, catalog) {
-  var cat = { SPOTS: catalog.SPOTS, COMPS: catalog.COMPS, TEXT: catalog.TEXT, RINGS: catalog.RINGS, TIMES: catalog.TIMES, HANDS: catalog.HANDS,
-    LIMITS: catalog.LIMITS, GESTURES: catalog.GESTURES, ACTIONS: catalog.ACTIONS,
-    DEFAULT_LAYOUT: catalog.DEFAULT_LAYOUT };
-  return '<!DOCTYPE html><html><head><meta charset="utf-8">' +
-    '<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">' +
-    '<meta name="color-scheme" content="light dark"><title>Pilot Briefing GMT</title><style>' + STYLE +
-    '</style></head><body><h1>Pilot Briefing GMT</h1>' +
-    '<div id="mode"><button data-mode="rest">At rest</button><button data-mode="more">More Info</button>' +
-    '</div><div id="face"></div><p class="hint">Tap a spot on the face to choose what it shows.</p>' +
-    '<p class="hint" id="fill">On the watch, the rows of empty spots close up.</p>' +
-    '<h2 id="picking"></h2><div class="group" id="picker"></div>' +
-    '<button id="restore" class="link">Restore the default layout</button>' +
-    '<h2>Ring</h2><div class="group" id="rings"></div>' +
-    '<h2>The time</h2><div class="group" id="times"></div>' +
-    '<h2>Colour of the hands or digits</h2><div class="group" id="hands"></div><div class="group hands">' +
-    toggle('bold', 'Bolder hands', 'Wider hour and minute hands, easier to see at a glance') + '</div>' +
-    catalog.ACTIONS.map(function (a) { 
-      var cls = a.id === 'hide' ? ' class="hands"' : '';
-      return '<div' + cls + '><h2>' + a.title + '</h2><div class="group" id="' + a.id + '"></div></div>';
-    }).join('') +
-    '<h2>Watch</h2><div class="group">' +
-    toggle('seconds', 'Second hand', 'Off saves battery: the face redraws once a minute', 'hands') +
-    toggle('icons', 'Status icons', 'Notifications, Quiet Time, alarm, battery, music, connection') + '</div>' +
-    '<h2>Weather</h2><div class="group">' +
-    '<label class="row"><div class="text"><div>Airport</div><div class="sub">ICAO code for METAR and TAF; ' +
-    'blank for none</div></div><input type="text" id="airport" maxlength="4" autocapitalize="characters">' +
-    '</label><label class="row"><div class="text"><div>Your crosswind limit</div><div class="sub">Runway crosswind turns ' +
-    'amber from it, gusts and all, and says when the TAF gets there</div></div><select id="limit"></select></label>' +
-    toggle('fahrenheit', 'Fahrenheit', 'Used if the watch doesn’t give its own unit') +
-    '</div><h2>Other</h2><div class="group">' + toggle('demo', 'Sample data', 'For screenshots') + '</div>' +
-    '<div class="bar"><button id="save">Save</button></div>' +
-    '<script>(' + pageScript.toString() + ')(' + json(cat) + ',' + json(settings) + ');' +
-    '</script></body></html>';
-}
+// Rows of class "hands" hide while the time is in digits.
+var BODY = '<div id="mode"><button data-mode="rest">At rest</button><button data-mode="more">More Info</button></div>' +
+  '<div id="face"></div><p class="hint">Tap a spot on the face to choose what it shows.</p>' +
+  '<p class="hint" id="fill">On the watch, the rows of empty spots close up.</p>' +
+  '<h2 id="picking"></h2><div class="group" id="picker"></div>' +
+  '<button id="restore" class="link">Restore the default layout</button>' +
+  '<h2>Time</h2>' + group('<div id="times"></div>' +
+    menu('hands', 'Colour', 'Yellow and white are easier to see with the light off') +
+    toggle('bold', 'Bolder hands', '', 'hands') + toggle('seconds', 'Second hand', 'Off saves battery', 'hands')) +
+  '<h2>Ring</h2><div class="group" id="ring"></div>' +
+  '<h2>Status icons</h2>' + group(toggle('icons', 'Under the card', 'Notifications, Quiet Time, alarm, battery, music, connection')) +
+  '<h2>More Info, for a minute</h2><div class="group" id="more"></div>' +
+  '<div class="hands"><h2>Hide the hands, for 5 seconds</h2><div class="group" id="hide"></div></div>' +
+  '<h2>Weather</h2>' + group(
+    row('Airport', 'ICAO code, such as KPAE', '<input type="text" id="airport" maxlength="4" autocapitalize="characters" ' +
+      'autocomplete="off" spellcheck="false" placeholder="ICAO">') +
+    menu('limit', 'Your crosswind limit', 'Runway crosswind turns amber from it, gusts included') +
+    toggle('fahrenheit', 'Fahrenheit', 'If the watch doesn\u2019t say which it uses')) +
+  '<h2>Other</h2>' + group(toggle('demo', 'Sample data', 'A made-up day, for screenshots'));
 
-function url(settings, catalog) { return 'data:text/html;charset=utf-8,' + encodeURIComponent(html(settings, catalog)); }
+function url(settings, catalog) { return shell.url('Pilot Briefing GMT', STYLE, BODY, pageScript, [catalog, settings]); }
 
-module.exports = { url: url, html: html };
+module.exports = { url: url };

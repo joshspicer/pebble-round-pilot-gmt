@@ -66,17 +66,17 @@ var RINGS = [
 
 // How the time shows, in the watch's TimeStyle order (src/c/draw.h).
 var TIMES = [
-  { id: 'analog', name: 'Hands', sub: 'Hour, minute and GMT hands' },
-  { id: 'digital', name: 'Digital', sub: 'Big digits, easier at a glance, with the GMT time beside them' }
+  { id: 'analog', name: 'Hands' },
+  { id: 'digital', name: 'Digital', sub: 'Big digits, quicker to read, with the GMT time beside them' }
 ];
 
 // The hour and minute hands' colours (and the digits'), in the watch's HandColor order (src/c/draw.h), and how they look
 // on the settings page (`at`: the colour an unlit glance sees).
 var HANDS = [
-  { id: 'amber', name: 'Amber', sub: 'Warm, and brightest with the backlight on', at: '#ffaa00' },
-  { id: 'yellow', name: 'Yellow', sub: 'Brighter without the backlight, and still warm', at: '#ffff00' },
-  { id: 'white', name: 'White', sub: 'The brightest without the backlight', at: '#ffffff' },
-  { id: 'auto', name: 'White when the light\u2019s off', sub: 'Amber while the backlight is on', at: '#ffffff' }
+  { id: 'amber', name: 'Amber', at: '#ffaa00' },
+  { id: 'yellow', name: 'Yellow', at: '#ffff00' },
+  { id: 'white', name: 'White', at: '#ffffff' },
+  { id: 'auto', name: 'White, amber when lit', at: '#ffffff' }
 ];
 
 // The crosswind limits to choose from, in knots; 0 for none (pills.js runway).
@@ -84,15 +84,13 @@ var LIMITS = [0, 5, 8, 10, 12, 15, 20, 25, 30].map(function (k) { return { id: k
 
 // The gestures, in the watch's Gesture order (src/c/draw.h), and the actions that each take one of them.
 var GESTURES = [
-  { id: 'two_flicks', name: 'Two wrist flicks', sub: 'The first lights the screen as usual; flick again right after' },
+  { id: 'two_flicks', name: 'Two wrist flicks', sub: 'The first lights the screen; flick again right after' },
   { id: 'three_flicks', name: 'Three wrist flicks', sub: 'Once more after the second' },
   { id: 'off', name: 'Off' }
 ];
 var ACTIONS = [
-  { id: 'more', name: 'More Info', does: 'brings up More Info', off: 'The face stays as it is at rest',
-    title: 'More Info, for a minute' },
-  { id: 'hide', name: 'Hide the hands', does: 'hides the hands', off: 'The hands always show',
-    title: 'Hide the hands, for 5 seconds' }
+  { id: 'more', name: 'More Info', does: 'brings up More Info', off: '' },
+  { id: 'hide', name: 'Hide the hands', does: 'hides the hands', off: '' }
 ];
 
 var DEFAULT_LAYOUT = { top: 'date', wide: '', left: '', right: '', card: 'event' };

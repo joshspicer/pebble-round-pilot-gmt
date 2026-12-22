@@ -111,7 +111,10 @@ static bool slot_piece(Slot slot, const FaceState *st, int room, Piece *out) {
     p = strchr(p, '|');
     if (p) *p++ = '\0';
   }
-  return text_piece(out, room, (const char *const *)alts, n);
+  bool any = text_piece(out, room, (const char *const *)alts, n);
+  size_t len = strlen(out->text);
+  out->stale = len > 2 && !strcmp(out->text + len - 2, " -"); // "WIND -": the report is out of date
+  return any;
 }
 
 // "43° CLOUDY", or just "43°". More Info: "H47 L38".
@@ -201,7 +204,10 @@ static bool steps_piece(const FaceState *st, int room, Piece *out) {
 
 // The forecast tape fills its pill's room; "NO TAF" when the airport has no forecast for that time.
 static bool tape_piece(const FaceState *st, int room, Piece *out) {
-  if (!tape_shows(st->now, st->more)) return text_piece(out, room, (const char *const[]){ "NO TAF" }, 1);
+  if (!tape_shows(st->now, st->more)) {
+    out->stale = true;
+    return text_piece(out, room, (const char *const[]){ "NO TAF" }, 1);
+  }
   out->kind = PIECE_TAPE;
   out->width = room;
   out->now = st->now;
@@ -242,7 +248,7 @@ int piece_width(const Piece *p) {
 void piece_draw(GContext *ctx, const Piece *p, GRect r, const Palette *pal) {
   if (p->kind == PIECE_WX) { text_wx(ctx, p->text, r, p->stale, pal); return; }
   if (p->kind == PIECE_TAPE) { tape_draw(ctx, r, p->width, p->now, p->more, pal); return; }
-  graphics_context_set_text_color(ctx, p->warn ? pal->soon : pal->text);
+  graphics_context_set_text_color(ctx, p->stale ? pal->muted : p->warn ? pal->soon : pal->text);
   if (p->kind == PIECE_TEXT) { text_in(ctx, p->text, text_small(), r); return; }
   int x = r.origin.x + (r.size.w - piece_width(p)) / 2;
   for (int i = 0; i < p->suns; i++) {

@@ -103,10 +103,21 @@ static int width_at(int y, int h, int radius, int reach) {
   return edge < r ? 2 * (isqrt(r * r - edge * edge) + radius) : 0;
 }
 
+static int room(Spot s, GRect box);
+
+// Whether a side pill has nothing to show just now (it's dry, say).
+static bool blank(Spot s, const FaceState *st) {
+  Piece p;
+  return !comp_piece(st->layout[s], st, room(s, kSpots[s]), &p);
+}
+
+// Under the digits, a side pill on its own goes in the middle.
 static GRect digital_box(Spot s, const FaceState *st) {
   GRect b = kSpots[s];
   b.origin.y = row_y(kRow[s], st);
-  if (s == SPOT_LEFT) b.origin.x += SIDE_IN;
+  if ((s == SPOT_LEFT || s == SPOT_RIGHT) && blank(s == SPOT_LEFT ? SPOT_RIGHT : SPOT_LEFT, st)) {
+    b.origin.x = (PBL_DISPLAY_WIDTH - b.size.w) / 2;
+  } else if (s == SPOT_LEFT) b.origin.x += SIDE_IN;
   else if (s == SPOT_RIGHT) b.origin.x -= SIDE_IN;
   else if (s != SPOT_CARD) {
     int w = width_at(b.origin.y, PILL_H, PILL_H / 2, REACH);
