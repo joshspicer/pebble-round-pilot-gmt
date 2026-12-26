@@ -26,16 +26,12 @@ enum { OPT_SECONDS = 1, OPT_BOLD = 2, OPT_ICONS = 4,
 typedef struct FaceState {
   time_t now;
   bool more;                // More Info is on (a gesture)
-  bool phone;               // the Pebble app is connected
   BatteryChargeState battery;
-  bool watch_low;           // the watch's battery is low and not charging
   int options;              // OPT_ bits
   Comp layout[SPOT_COUNT];  // what each spot shows (a setting: LAYOUT)
-  bool alarm;               // a watch alarm goes off within a day (alarm_service_peek_next)
   bool obstructed;          // the system covers part of the screen (layer_get_unobstructed_bounds)
   bool hands_hidden;        // the hands step aside for a moment (a gesture: main.c toggle_hands)
   bool lit;                 // the backlight is on (light_is_on)
-  bool quiet;               // Quiet Time is on (quiet_time_is_active)
 } FaceState;
 
 void draw_init(void);

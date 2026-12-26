@@ -1,31 +1,19 @@
 #include "icons.h"
-#include "data.h"
-#include "palette.h"
 #include "text.h"
 
-// The status icons, as vector shapes in a 16 × 16 box, in a row under the card. Each shows only when it
-// asks for attention, most important first, so when more show than fit, the last ones give way:
-//   no_phone       the Pebble app is disconnected (connection_service_peek_pebble_app_connection)
-//   watch_low      the watch's battery is low and not charging (battery_state_service_peek)
-//   phone_low      the phone's battery is low (ICONS, from phone/phone_state)
-//   quiet          Quiet Time is on, by hand or on schedule (quiet_time_is_active)
-//   notifications  notifications waiting on the phone, with how many (ICONS, notifications/notification)
-//   alarm          a watch alarm goes off within a day (alarm_service_peek_next)
-//   charging       the watch is on its charger (battery_state_service_peek)
-//   offline        the phone has no Wi-Fi or mobile data, so the briefing can't refresh (ICONS)
-//   music          music is playing on the phone (ICONS, music/track)
-// While the phone is disconnected, what it sent is out of date, so only the watch's own icons show.
-// The low-battery level bars are red: the one thing to notice.
-#define SIZE 16
+// The icons (icons.h has what each means), as vector shapes in a 16 × 16 box. The low-battery level bars are red:
+// the one thing to notice.
+#define SIZE ICONS_H
 #define GAP 7
+#define CLEAR 2         // the black behind each reaches this far round it
 #define COUNT_GAP 2     // an icon to its count
-#define ROOM 96         // between the 14 and 10 numerals (hands.c RIM) at this height
 #define COUNT_MAX 9     // more shows as "9+"
+#define WATCH_LOW_PERCENT 20
+#define ALARM_AHEAD (24 * 3600)
 
 typedef void (*IconFn)(GContext *ctx, GPoint o);
-typedef struct { IconFn fn; int count; } Icon;
 
-static GColor s_color; // this draw's icon colour (palette.c), for the filled shapes
+static GColor s_color; // this draw's icon colour, for the filled shapes
 
 static void fill(GContext *ctx, GColor c) { graphics_context_set_fill_color(ctx, c); }
 
@@ -128,48 +116,59 @@ static void count_text(int count, char *out, size_t size) {
   else snprintf(out, size, "%d", count);
 }
 
-static int icon_width(const Icon *icon, GFont font) {
+static const IconFn kIcons[ICON_COUNT] = {
+  [ICON_NO_PHONE] = no_phone, [ICON_WATCH_LOW] = watch_low, [ICON_PHONE_LOW] = phone_low, [ICON_QUIET] = quiet,
+  [ICON_NOTIFICATIONS] = notifications, [ICON_ALARM] = alarm, [ICON_CHARGING] = charging, [ICON_OFFLINE] = offline,
+  [ICON_MUSIC] = music,
+};
+
+static int icon_width(int count, GFont font) {
   char c[4];
-  count_text(icon->count, c, sizeof(c));
+  count_text(count, c, sizeof(c));
   return SIZE + (c[0] ? COUNT_GAP + text_w(c, font) : 0);
 }
 
-void icons_draw(GContext *ctx, GPoint centre, const FaceState *st) {
-  s_color = palette(st->more)->icon;
-  GFont font = fonts_get_system_font(FONT_KEY_GOTHIC_14_BOLD);
-  bool phone = st->phone;
-  int notes = phone ? data_icon("notifications") : 0;
-  Icon shown[9];
-  int n = 0;
-#define SHOW(on, fn, count) if (on) shown[n++] = (Icon){ fn, count }
-  SHOW(!phone, no_phone, 0);
-  SHOW(st->watch_low, watch_low, 0);
-  SHOW(phone && data_icon("phone_low"), phone_low, 0);
-  SHOW(st->quiet, quiet, 0);
-  SHOW(notes, notifications, notes);
-  SHOW(st->alarm, alarm, 0);
-  SHOW(st->battery.is_plugged, charging, 0);
-  SHOW(phone && data_icon("offline"), offline, 0);
-  SHOW(phone && data_icon("music"), music, 0);
-#undef SHOW
-  int w = -GAP;
-  for (int i = 0; i < n; i++) w += icon_width(&shown[i], font) + GAP;
-  while (n > 1 && w > ROOM) w -= icon_width(&shown[--n], font) + GAP; // the least important give way
+void icons_watch(time_t now, int counts[ICON_COUNT]) {
+  BatteryChargeState b = battery_state_service_peek();
+  time_t alarm_at = 0;
+  counts[ICON_NO_PHONE] = !connection_service_peek_pebble_app_connection();
+  counts[ICON_WATCH_LOW] = b.charge_percent <= WATCH_LOW_PERCENT && !b.is_charging && !b.is_plugged;
+  counts[ICON_QUIET] = quiet_time_is_active();
+  counts[ICON_ALARM] = alarm_service_peek_next(&alarm_at) && alarm_at - now < ALARM_AHEAD; // SDK 4.33
+  counts[ICON_CHARGING] = b.is_plugged;
+}
 
-  int x = centre.x - w / 2;
-  for (int i = 0; i < n; i++) {
-    graphics_context_set_stroke_color(ctx, s_color);
+GRect icons_draw(GContext *ctx, GPoint top, int room, GColor color, const int counts[ICON_COUNT]) {
+  s_color = color;
+  GFont font = fonts_get_system_font(FONT_KEY_GOTHIC_14_BOLD);
+  int w = -GAP, end = 0; // the icons before `end` fit
+  for (; end < ICON_COUNT; end++) {
+    int more = counts[end] ? icon_width(counts[end], font) + GAP : 0;
+    if (w + more > room) break;
+    w += more;
+  }
+  if (w <= 0) return GRectZero;
+
+  GRect row = GRect(top.x - w / 2, top.y, w, SIZE);
+  int x = row.origin.x;
+  for (int i = 0; i < end; i++) {
+    if (!counts[i]) continue;
+    int wide = icon_width(counts[i], font);
+    fill(ctx, GColorBlack);
+    graphics_fill_rect(ctx, GRect(x - CLEAR, top.y - CLEAR, wide + 2 * CLEAR, SIZE + 2 * CLEAR), 4, GCornersAll);
+    graphics_context_set_stroke_color(ctx, color);
     graphics_context_set_stroke_width(ctx, 2);
-    shown[i].fn(ctx, GPoint(x, centre.y));
+    kIcons[i](ctx, GPoint(x, top.y));
     char c[4];
-    count_text(shown[i].count, c, sizeof(c));
+    count_text(counts[i], c, sizeof(c));
     if (c[0]) {
-      graphics_context_set_text_color(ctx, s_color);
-      graphics_draw_text(ctx, c, font, GRect(x + SIZE + COUNT_GAP, centre.y - 3, 20, 18), GTextOverflowModeFill,
+      graphics_context_set_text_color(ctx, color);
+      graphics_draw_text(ctx, c, font, GRect(x + SIZE + COUNT_GAP, top.y - 3, 20, 18), GTextOverflowModeFill,
                          GTextAlignmentLeft, NULL);
     }
-    x += icon_width(&shown[i], font) + GAP;
+    x += wide + GAP;
   }
+  return row;
 }
 
 void icons_sun(GContext *ctx, GPoint o, bool rise, GColor color) {

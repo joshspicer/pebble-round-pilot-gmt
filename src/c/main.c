@@ -20,8 +20,6 @@
 #define SECOND_FLICK_MS 1500  // the second flick comes this soon after the one that lit the screen
 #define THIRD_FLICK_MS 1000   // and a third this soon after the second
 #define HIDE_MS 5000          // how long the hands stay hidden
-#define WATCH_LOW_PERCENT 20
-#define ALARM_AHEAD (24 * 3600)  // the alarm icon shows when the next alarm is within a day
 
 static Window *s_window;
 static Layer *s_canvas;
@@ -52,22 +50,16 @@ static bool any_shown(void) {
 }
 
 static void canvas_update(Layer *layer, GContext *ctx) {
-  time_t now = time(NULL), alarm_at = 0;
-  BatteryChargeState b = battery_state_service_peek();
-  bool alarm = alarm_service_peek_next(&alarm_at) && alarm_at - now < ALARM_AHEAD; // SDK 4.33
+  time_t now = time(NULL);
   GRect bounds = layer_get_bounds(layer), open = layer_get_unobstructed_bounds(layer);
   FaceState st = {
     .now = now,
     .more = s_more_until > now,
-    .phone = connection_service_peek_pebble_app_connection(),
-    .battery = b,
-    .watch_low = b.charge_percent <= WATCH_LOW_PERCENT && !b.is_charging && !b.is_plugged,
+    .battery = battery_state_service_peek(),
     .options = s_options,
-    .alarm = alarm,
     .obstructed = open.size.h < bounds.size.h,
     .hands_hidden = s_hide_timer != NULL,
     .lit = light_is_on(),
-    .quiet = quiet_time_is_active(),
   };
   memcpy(st.layout, s_layout, sizeof(s_layout));
   draw_face(ctx, bounds, &st);

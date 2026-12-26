@@ -55,6 +55,7 @@ static const uint8_t kRow[SPOT_COUNT] = { ROW_TOP, ROW_WIDE, ROW_SIDES, ROW_SIDE
 #define ZONE_GAP 8          // between the digits and the GMT time
 #define ZONE_LINE 20        // the GMT time's two lines, each this high
 #define ICON_Y 222
+#define ICON_ROOM 96        // between the 14 and 10 numerals (hands.c RIM) at this height
 #define ZONE_BOX GRect(110, 13, 40, 18) // between the 24 and the top pill
 #define ZONE_ASIDE (40 * 60) // the GMT hand is over it this long either side of midnight there
 #define ZONE_SHIFT 26
@@ -234,6 +235,20 @@ static void zone_name(GContext *ctx, const char *zone, int zone_seconds) {
                      GTextAlignmentCenter, NULL);
 }
 
+// The status icons: the watch's own and, unless the phone's away and what it sent out of date, the phone's
+// (ICONS, README.md).
+static void icons(GContext *ctx, GPoint top, const FaceState *st, const Palette *pal) {
+  int counts[ICON_COUNT] = { 0 };
+  icons_watch(st->now, counts);
+  if (!counts[ICON_NO_PHONE]) {
+    counts[ICON_PHONE_LOW] = data_icon("phone_low");
+    counts[ICON_NOTIFICATIONS] = data_icon("notifications");
+    counts[ICON_OFFLINE] = data_icon("offline");
+    counts[ICON_MUSIC] = data_icon("music");
+  }
+  icons_draw(ctx, top, ICON_ROOM, pal->icon, counts);
+}
+
 void draw_face(GContext *ctx, GRect bounds, const FaceState *st) {
   graphics_context_set_fill_color(ctx, GColorBlack);
   graphics_fill_rect(ctx, bounds, 0, GCornerNone);
@@ -244,7 +259,7 @@ void draw_face(GContext *ctx, GRect bounds, const FaceState *st) {
   // give way rather than being half covered.
   if (!st->obstructed) {
     if (st->layout[SPOT_CARD] == COMP_EVENT) card(ctx, st, pal);
-    if (st->options & OPT_ICONS) icons_draw(ctx, GPoint(bounds.size.w / 2, ICON_Y), st);
+    if (st->options & OPT_ICONS) icons(ctx, GPoint(bounds.size.w / 2, ICON_Y), st, pal);
   }
 
   struct tm local = *localtime(&st->now);

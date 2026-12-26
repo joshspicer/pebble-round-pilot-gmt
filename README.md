@@ -35,7 +35,8 @@ temperature, wind, sunrise and sunset, battery, steps) and turns on the status i
   waiting (with how many: "3", then "9+"), an alarm within a day, the watch charging, the phone offline (no
   Wi-Fi or mobile data, so the briefing can't refresh), and music playing. When more show than fit between
   the 14 and 10 numerals, the last ones give way. While the phone is disconnected, only the watch's own
-  icons show: what the phone sent is out of date (`src/c/icons.c`).
+  icons show: what the phone sent is out of date. `src/c/icons.c` and `icons.h`, which also draw the sun icons, are the
+  same files as in [Round Timeline](https://github.com/joshspicer/pebble-round-timeline): change one, copy it to the other.
 - **Trips** (`src/pkjs/trips.js`, `src/c/trip.c`): an event on the card whose title names airports ("Fly
   KPAE-KBOI", "SEA to BOI") has each code in the colour of its forecast flight category for then: where it
   leaves from, around the start; where it ends up, around the end. It's the worst from an hour before to an
