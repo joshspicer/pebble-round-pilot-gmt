@@ -102,3 +102,4 @@ assert.strictEqual(latest().TRIPS, start + '\tKPAE:VFR KBOI:IFR\n');
 assert.strictEqual(latest().TAPE, tape);
 
 console.log('trips: all passed');
+process.exit(); // it would go on asking for the position (again.js)

@@ -1,14 +1,14 @@
 {
   "name": "pilot-briefing-gmt",
   "author": "Josh Spicer",
-  "version": "1.27.0",
+  "version": "1.27.1",
   "keywords": [
     "pebble-app"
   ],
   "private": true,
   "dependencies": {},
   "scripts": {
-    "test": "node tests/pills.test.js && node tests/trips.test.js && node tests/runways.test.js && node tests/picks.test.js"
+    "test": "node tests/pills.test.js && node tests/trips.test.js && node tests/runways.test.js && node tests/picks.test.js && node tests/again.test.js"
   },
   "pebble": {
     "displayName": "Pilot Briefing GMT",

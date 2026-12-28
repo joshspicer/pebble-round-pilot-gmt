@@ -218,7 +218,7 @@ and stale reports ("KPAE -") change on time with the phone away. Each value is a
 | `TRIPS` | the forecasts for events that name airports, at the event's start: `KPAE:MVFR/IFR KBOI:VFR` (MVFR, maybe IFR), nothing after the colon for none |
 | `TAPE` | the Forecast tape: flight categories as `start\tCATEGORY` lines, the report's category from 0, the TAF's from an hour after the report, and each main-line TAF change (base, FM, BECMG; not TEMPO or PROB) after it, then `validTo\t` where the forecast ends. Empty: no TAF |
 | `PICKS` | only while a spot shows them, tabs between: until when the wearer's complications stand; until when the flashcards due do, and how many; the format of the date and UTC if a plugin has one (`src/c/clock.h`); how spots that choose for themselves do, "date,3" (what they show otherwise, and how many hours before it an event is near); then each spot's complication. One that's a time comes as `\1` and unix seconds, one of a clock's as `\2` and its format, and the watch writes them |
-| `REFRESH` | watch → phone: send everything again (every 30 minutes, with More Info, on reconnect) |
+| `REFRESH` | watch → phone: send everything again (every 30 minutes, with More Info, on reconnect). An answer that doesn't come the phone asks for again by itself, a minute later (`again.js`) |
 
 The phone side is PebbleKit JS (`src/pkjs`). It needs no API keys: Open-Meteo for temperature, sky, the
 15-minute rain forecast, high/low, rain chance and sunrise/sunset, and the aviationweather.gov Data API

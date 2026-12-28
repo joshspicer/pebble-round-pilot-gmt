@@ -11,6 +11,7 @@ var taf = require('./taf');
 var trips = require('./trips');
 var runways = require('./runways');
 var picks = require('./picks');
+var again = require('./again');
 
 var KEPT_FOR = 24 * 3600; // a kept answer stands in this long
 var RUNWAYS_FOR = 7 * KEPT_FOR; // an airport's runways aren't asked for again within this
@@ -44,6 +45,7 @@ function answer(name, url, done, fresh) {
       done(body);
       return;
     }
+    again.miss();
     done(had && had.url === url && now - had.at < KEPT_FOR ? parse(had.text) : null);
   });
 }
@@ -157,6 +159,7 @@ function airportReport(id, across, done) {
 // The phone's position; if it won't give one, the last it gave, else the airport's.
 function position(report, done) {
   var fallback = function () {
+    again.miss();
     var last = config.lastPosition();
     if (last) done(last.lat, last.lon);
     else if (report && typeof report.lat === 'number') done(report.lat, report.lon);
@@ -180,6 +183,7 @@ var usedFahrenheit = null; // the unit of the last forecast asked for, to refetc
 var refreshes = 0;
 
 function refresh() {
+  again.begin();
   var s = config.load();
   if (sampleData(s)) { send(demo.message(Date.now() / 1000)); return; }
   // The watch's own unit setting (preferences/units) wins over the settings page's.
@@ -196,6 +200,7 @@ function refresh() {
     msg.ICONS = sources.icons();
     msg.PHONE = sources.phoneBattery();
     send(msg);
+    again.end(refresh);
     if (unasked()) refresh(); // the calendar changed meanwhile
   };
   tripReports(done);
