@@ -239,7 +239,7 @@ test('catalog: what each layout fetches, and what fits where', function () {
     ['rest', 'more'].forEach(function (m) {
       assert.ok(comp[m].length > 0, comp.id + ' ' + m);
       comp[m].forEach(function (t, i) { assert.ok(!i || t.length <= comp[m][i - 1].length, comp.id + ': ' + t); });
-      if (comp.card) assert.strictEqual(comp.card[m].length, 2, comp.id);
+      if (comp.card) assert.strictEqual(comp.card[m].length, comp.any ? 1 : 2, comp.id);
     });
   });
   // The preview's boxes are the watch's (src/c/draw.c kSpots and kSettle).
@@ -257,6 +257,21 @@ test('catalog: what each layout fetches, and what fits where', function () {
   var sum = heights.reduce(function (a, b) { return a + b; }), gap = (def('STACK_BOTTOM') - def('STACK_TOP') - sum) / 4;
   var y = def('STACK_TOP'), tops = heights.map(function (h) { var at = y; y += h + gap; return at; });
   assert.deepStrictEqual(catalog.SPOTS.map(function (s) { return s.digital[1]; }), [tops[0], tops[1], tops[3], tops[3], tops[4]]);
+});
+
+test('catalog: what a layout wants of the wearer\'s complications, and nothing until they\'re picked', function () {
+  var none = { top: 'date', wide: '', left: 'rain', right: '', card: 'event' };
+  assert.strictEqual(catalog.picks(none, 'date', 3), null);
+  assert.deepStrictEqual(catalog.picks({ top: 'picks', card: 'picks' }, 'date', 3), { picks: [true, false, false, false, true], auto: false, dated: false, own: 'date,3' });
+  assert.deepStrictEqual(catalog.picks({ top: 'auto', left: 'picks' }, 'picks', 12), { picks: [true, false, true, false, false], auto: true, dated: false, own: 'picks,12' });
+  assert.deepStrictEqual(catalog.needs({ card: 'auto' }, 'runway'), { airport: true, runways: true, forecast: false });
+  assert.deepStrictEqual(catalog.needs({ card: 'event' }, 'runway'), { airport: false, runways: false, forecast: false });
+  ['picks', 'auto'].forEach(function (id) { catalog.SPOTS.forEach(function (s) { assert.ok(catalog.fits(id, s.id)); }); });
+  config.save(encodeURIComponent(JSON.stringify({ otherwise: 'steps', near: '6', layout: { card: 'auto' } })));
+  assert.deepStrictEqual([config.load().otherwise, config.load().near, config.load().layout.card], ['steps', 6, 'auto']);
+  config.save(encodeURIComponent(JSON.stringify({ otherwise: 'auto', near: '5' })));
+  assert.deepStrictEqual([config.load().otherwise, config.load().near], ['date', 3]);
+  localStorage.s = {};
 });
 
 test('settings page: a data URL whose script runs', function () {

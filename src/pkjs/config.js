@@ -8,7 +8,7 @@ var zones = require('./zones');
 
 var KEY = 'pilot-briefing-gmt-settings';
 var DEFAULTS = { airport: 'KPAE', limit: 0, fahrenheit: true, seconds: true, bold: false, icons: false, ring: 'gmt',
-  time: 'analog', hands: 'amber', zone: 'UTC', more: 'two_flicks', hide: 'three_flicks', demo: false };
+  time: 'analog', hands: 'amber', zone: 'UTC', more: 'two_flicks', hide: 'three_flicks', otherwise: 'date', near: 3, demo: false };
 var SWITCHES = ['fahrenheit', 'seconds', 'bold', 'icons', 'demo'];
 // The settings picked from a catalogue list, and where the watch's OPTIONS (src/c/draw.h) holds each one's
 // index in it; the switches are bits of their own.
@@ -26,6 +26,8 @@ function checked(s) {
   if (index(catalog.ZONES, s.zone) < 0 || !zones.valid(s.zoneChanges)) s.zone = DEFAULTS.zone;
   if (s.zone === DEFAULTS.zone) s.zoneChanges = [];
   if (index(catalog.LIMITS, s.limit) < 0) s.limit = DEFAULTS.limit;
+  if (index(catalog.OTHERWISE, s.otherwise) < 0) s.otherwise = DEFAULTS.otherwise;
+  if (index(catalog.NEAR, s.near) < 0) s.near = DEFAULTS.near;
   if (s.hide === s.more && s.hide !== 'off') s.hide = 'off';
   s.layout = catalog.normalized(s.layout);
   return s;
@@ -41,7 +43,8 @@ function save(response) {
   if (!response) return false;
   var v;
   try { v = JSON.parse(decodeURIComponent(response)); } catch (e) { return false; }
-  var s = { airport: taf.airport(v.airport), limit: Number(v.limit), layout: v.layout || {}, zone: v.zone, zoneChanges: v.zoneChanges };
+  var s = { airport: taf.airport(v.airport), limit: Number(v.limit), layout: v.layout || {}, zone: v.zone, zoneChanges: v.zoneChanges,
+    otherwise: v.otherwise, near: Number(v.near) };
   SWITCHES.forEach(function (k) { s[k] = !!v[k]; });
   for (var c in CHOICES) s[c] = v[c];
   s = checked(s);
@@ -61,7 +64,8 @@ function options(s) {
 // The blue hand's zone for the watch (TZ2).
 function zoneText(s, now) { return zones.text(catalog.ZONES[index(catalog.ZONES, s.zone)], s.zoneChanges, now); }
 
-function pageURL() { return page.url(load(), catalog); }
+// `denied`: the names of the wearer's complications the face may not read, which the page says.
+function pageURL(denied) { return page.url(load(), catalog, denied); }
 
 function lastPosition() {
   try { return JSON.parse(localStorage.getItem(KEY + '-pos')); } catch (e) { return null; }

@@ -6,7 +6,8 @@
 // spot (pkjs/catalog.js, which lists the same ids); comps.c turns each into what its spot draws.
 typedef enum {
   COMP_NONE, COMP_DATE, COMP_AIRPORT, COMP_RAIN, COMP_TEMP, COMP_SUN, COMP_EVENT, COMP_BATTERY, COMP_STEPS, COMP_WIND,
-  COMP_TAPE, COMP_RUNWAY, COMP_COUNT
+  COMP_TAPE, COMP_RUNWAY, COMP_PICKS, COMP_AUTO, COMP_COUNT,
+  COMP_CARDS // how many flashcards are due: only a spot that chooses for itself shows it (comps_settle)
 } Comp;
 
 // The face's spots, top to bottom: their places are in draw.c.
@@ -37,8 +38,10 @@ struct FaceState;
 
 // The id the phone sends ("airport") as a Comp; COMP_NONE for "" or one this watch doesn't know.
 Comp comp_from_id(const char *id, size_t len);
-// What `c` shows in a pill with `room` px for its text. False: nothing to show (the pill is left out).
-bool comp_piece(Comp c, const struct FaceState *st, int room, Piece *out);
+// What each spot shows for now, which is what the layout says, except where that's COMP_AUTO.
+void comps_settle(const struct FaceState *st, Comp out[SPOT_COUNT]);
+// What `c` shows in spot `s` with `room` px for its text. False: nothing to show (the pill is left out).
+bool comp_piece(Comp c, Spot s, const struct FaceState *st, int room, Piece *out);
 // The piece's width as drawn (draw.c sizes the top pill to it).
 int piece_width(const Piece *p);
 // Draws the piece centred in r (a pill's box).

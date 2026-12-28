@@ -47,8 +47,18 @@ var COMPS = [
   { id: 'tape', name: 'Forecast tape', info: 'The whole forecast, up to a day', needs: 'airport',
     rest: ['NO TAF'], more: ['NO TAF'],
     tape: { rest: { hours: 6, spans: [['MVFR', 0.9], ['IFR', 3], ['MVFR', 2.1]] },
-            more: { hours: 24, spans: [['MVFR', 0.9], ['IFR', 3], ['MVFR', 3], ['VFR', 16]] } } }
+            more: { hours: 24, spans: [['MVFR', 0.9], ['IFR', 3], ['MVFR', 3], ['VFR', 16]] } } },
+  // any: it can go in several spots, as each shows another thing. note: what the page says of it instead of its More Info.
+  { id: 'picks', name: 'My picks', note: 'Chosen in the Pebble app: Settings, Plugins, Complications', any: true,
+    rest: ['MY PICK'], more: ['MY PICK'], card: { rest: ['MY PICK'], more: ['MY PICK'] } },
+  { id: 'auto', name: 'Automatic', note: 'An event that\u2019s near, then flashcards if any are due, or else what you choose below', any: true,
+    rest: ['AUTOMATIC', 'AUTO'], more: ['AUTOMATIC', 'AUTO'], card: { rest: ['AUTOMATIC'], more: ['AUTOMATIC'] } }
 ];
+
+// What a spot that chooses for itself shows otherwise, and how many hours before it an event is near.
+var OTHERWISE = COMPS.filter(function (c) { return ['event', 'tape', 'auto'].indexOf(c.id) < 0; })
+  .map(function (c) { return { id: c.id, name: c.name }; }).concat([{ id: '', name: 'Nothing' }]);
+var NEAR = [1, 3, 6, 12].map(function (h) { return { id: h, name: h + (h > 1 ? ' hours' : ' hour') + ' before' }; });
 
 // A new install starts simple: the date and the next event; the settings page adds the rest.
 // The watch's pill text (Gothic 18 bold) is this wide for this sample, measured in the emulator: the
@@ -138,16 +148,27 @@ function layoutText(layout) {
   return SPOTS.map(function (s) { return layout[s.id] || ''; }).join(',');
 }
 
+// Whether any spot chooses for itself, and what the layout may show in each.
+function auto(layout) { return SPOTS.some(function (s) { return layout[s.id] === 'auto'; }); }
+function each(layout, otherwise) { return SPOTS.map(function (s) { return layout[s.id] === 'auto' ? otherwise : layout[s.id]; }); }
+
+// What the layout wants of the wearer's complications (picks.js follow); null for nothing.
+function picks(layout, otherwise, near) {
+  var some = each(layout, otherwise).map(function (id) { return id === 'picks'; });
+  if (!auto(layout) && !some.some(Boolean)) return null;
+  return { picks: some, auto: auto(layout), dated: false, own: otherwise + ',' + near };
+}
+
 // What the phone has to fetch for this layout: { airport, runways, forecast }.
-function needs(layout) {
+function needs(layout, otherwise) {
   var out = { airport: false, runways: false, forecast: false };
-  SPOTS.forEach(function (s) {
-    var c = comp(layout[s.id]);
+  each(layout, otherwise).forEach(function (id) {
+    var c = comp(id);
     [].concat((c && c.needs) || []).forEach(function (n) { out[n] = true; });
   });
   return out;
 }
 
 module.exports = { SPOTS: SPOTS, COMPS: COMPS, TEXT: TEXT, RINGS: RINGS, TIMES: TIMES, HANDS: HANDS, ZONES: ZONES, LIMITS: LIMITS, GESTURES: GESTURES, ACTIONS: ACTIONS,
-  DEFAULT_LAYOUT: DEFAULT_LAYOUT, comp: comp, fits: fits,
+  OTHERWISE: OTHERWISE, NEAR: NEAR, DEFAULT_LAYOUT: DEFAULT_LAYOUT, auto: auto, picks: picks, comp: comp, fits: fits,
   normalized: normalized, layoutText: layoutText, needs: needs };

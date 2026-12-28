@@ -6,7 +6,7 @@ var zones = require('./zones');
 var STYLE = require('./settings_style');
 
 // Runs in the page, as source text: keep it to what an older web view understands (no arrows or let).
-function pageScript(CAT, S) {
+function pageScript(CAT, S, DENIED) {
   var layout = S.layout, selected = 'top', mode = 'rest', ring = S.ring || 'gmt', time = S.time, zone = S.zone;
   var hands = S.hands || 'amber';
   var picked = { more: S.more, hide: S.hide }; // each action's gesture (catalog.js ACTIONS)
@@ -183,7 +183,8 @@ function pageScript(CAT, S) {
       if (!c) fit(d, ['+']);
       else if (s.card) {
         var lines = words(c.card[mode]);
-        fit(d, [lines[0]]);
+        if (lines[1]) fit(d, [lines[0]]);
+        else lines[1] = lines[0];
         // The title in the larger font, else the smaller, as the watch does (draw.c card).
         if (!fit(d, [lines[1]], px * CAT.TEXT.title)) { d.removeChild(d.lastChild); fit(d, [lines[1]], px); }
       } else if (c.tape) tape(d, c.tape[mode], k);
@@ -234,8 +235,9 @@ function pageScript(CAT, S) {
       var row = el('button', 'row'), text = el('div', 'text'), chip;
       row.appendChild(el('div', 'check', layout[selected] === c.id ? '✓' : ''));
       text.appendChild(el('div', '', c.name));
-      text.appendChild(el('div', 'sub', c.id ? 'More Info: ' + c.info : c.info));
-      var also = c.id ? elsewhere(c.id) : [];
+      text.appendChild(el('div', 'sub', c.note || (c.id ? 'More Info: ' + c.info : c.info)));
+      if (c.id === 'picks' && DENIED.length) text.appendChild(el('div', 'sub also', 'This face may not read ' + DENIED.join(', ')));
+      var also = c.id && !c.any ? elsewhere(c.id) : [];
       if (also.length) text.appendChild(el('div', 'sub also', 'Also in the ' + also.join(' and the ')));
       row.appendChild(text);
       row.onclick = function () { layout[selected] = c.id; render(); };
@@ -291,6 +293,7 @@ function pageScript(CAT, S) {
     drawChoices('ring', CAT.RINGS, ring, function (id) { ring = id; });
     drawChoices('times', CAT.TIMES, time, function (id) { time = id; });
     CAT.ACTIONS.forEach(drawGestures);
+    document.getElementById('automatic').style.display = CAT.SPOTS.some(function (s) { return layout[s.id] === 'auto'; }) ? '' : 'none';
     document.getElementById('restore').style.display = isDefault() ? 'none' : '';
   }
 
@@ -328,11 +331,14 @@ function pageScript(CAT, S) {
   menu('zone', CAT.ZONES, zone);
   document.getElementById('zone').onchange = function () { zone = this.value; render(); };
   menu('limit', CAT.LIMITS, S.limit);
+  menu('near', CAT.NEAR, S.near);
+  menu('otherwise', CAT.OTHERWISE, S.otherwise);
   menu('hands', CAT.HANDS, hands);
   document.getElementById('hands').onchange = function () { hands = this.value; render(); };
   document.getElementById('save').onclick = function () {
     var v = { airport: document.getElementById('airport').value, limit: document.getElementById('limit').value, layout: layout,
-      ring: ring, time: time, hands: hands, zone: zone, more: picked.more, hide: picked.hide };
+      ring: ring, time: time, hands: hands, zone: zone, more: picked.more, hide: picked.hide,
+      near: document.getElementById('near').value, otherwise: document.getElementById('otherwise').value };
     ['fahrenheit', 'seconds', 'bold', 'icons', 'demo'].forEach(function (k) {
       v[k] = document.getElementById(k).checked;
     });
@@ -358,6 +364,7 @@ var BODY = '<div id="mode"><button data-mode="rest">At rest</button><button data
   '<div id="face"></div><p class="hint">Tap a spot on the face to choose what it shows.</p>' +
   '<p class="hint" id="fill">On the watch, the rows of empty spots close up.</p>' +
   '<h2 id="picking"></h2><div class="group" id="picker"></div>' +
+  '<div id="automatic"><h2>Automatic</h2>' + group(menu('near', 'An event is near') + menu('otherwise', 'Otherwise', 'With several, each shows something else')) + '</div>' +
   '<button id="restore" class="link">Restore the default layout</button>' +
   '<h2>Time</h2>' + group('<div id="times"></div>' +
     menu('zone', 'Blue hand', 'And the time beside the digits. Airport times stay in UTC.') +
@@ -374,6 +381,6 @@ var BODY = '<div id="mode"><button data-mode="rest">At rest</button><button data
     toggle('fahrenheit', 'Fahrenheit', 'If the watch doesn\u2019t say which it uses')) +
   '<h2>Other</h2>' + group(toggle('demo', 'Sample data', 'A made-up day, for screenshots'));
 
-function url(settings, catalog) { return shell.url('Pilot Briefing GMT', STYLE, BODY, [zones.zoneChanges, pageScript], [catalog, settings]); }
+function url(settings, catalog, denied) { return shell.url('Pilot Briefing GMT', STYLE, BODY, [zones.zoneChanges, pageScript], [catalog, settings, denied || []]); }
 
 module.exports = { url: url };

@@ -62,6 +62,7 @@ static void canvas_update(Layer *layer, GContext *ctx) {
     .lit = light_is_on(),
   };
   memcpy(st.layout, s_layout, sizeof(s_layout));
+  comps_settle(&st, st.shown);
   draw_face(ctx, bounds, &st);
 }
 

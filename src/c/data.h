@@ -6,7 +6,7 @@
 // One slot per message key (data.c slot_key).
 typedef enum {
   SLOT_WX, SLOT_WX2, SLOT_RAIN, SLOT_RAIN2, SLOT_TEMP, SLOT_TEMP2, SLOT_WIND, SLOT_WIND2,
-  SLOT_EVENTS, SLOT_SUN, SLOT_TZ2, SLOT_ICONS, SLOT_PHONE, SLOT_LAYOUT, SLOT_TAPE, SLOT_TRIPS, SLOT_RWY, SLOT_RWY2,
+  SLOT_EVENTS, SLOT_SUN, SLOT_TZ2, SLOT_ICONS, SLOT_PHONE, SLOT_LAYOUT, SLOT_TAPE, SLOT_TRIPS, SLOT_RWY, SLOT_RWY2, SLOT_PICKS,
   SLOT_COUNT
 } Slot;
 
@@ -48,5 +48,5 @@ void data_zone(time_t now, char *label, size_t size, int *offset);
 // A status icon the phone sent ("phone_low,notifications:3"): 0 if it didn't, else its count (1 when none given).
 int data_icon(const char *name);
 
-// A slot's value as sent: SLOT_PHONE ("64", the phone's battery %) and SLOT_LAYOUT (README.md).
+// A slot's value as sent: SLOT_PHONE ("64", the phone's battery %) and SLOT_LAYOUT (README.md), SLOT_PICKS (picks.h).
 const char *data_text(Slot slot);

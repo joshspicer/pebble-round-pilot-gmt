@@ -19,6 +19,6 @@ Hard to see the hands without the backlight? Make them yellow, white, or white o
 
 A hand in the way? Flick three times and the hands step aside for five seconds, so you can read everything under them. You can swap the two gestures, or turn either off.
 
-Make it yours: the settings page is a picture of the face. Tap any spot and choose what it shows: date, airport weather, rain, temperature, sunrise and sunset, your next event, wind and altimeter, runway crosswind, battery or steps (from the watch's health tracking), or nothing, down to just the hands and the GMT ring.
+Make it yours: the settings page is a picture of the face. Tap any spot and choose what it shows: date, airport weather, rain, temperature, sunrise and sunset, your next event, wind and altimeter, runway crosswind, battery or steps (from the watch's health tracking), or nothing, down to just the hands and the GMT ring. A spot can also show the complications you picked in the Pebble app, from any plugin, or choose for itself: an event that's near, then flashcards when some are due, or else what you say.
 
 Weather from Open-Meteo, aviation reports from aviationweather.gov. No accounts or API keys.

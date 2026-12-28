@@ -10,9 +10,11 @@ var catalog = require('./catalog');
 var taf = require('./taf');
 var trips = require('./trips');
 var runways = require('./runways');
+var picks = require('./picks');
 
 var KEPT_FOR = 24 * 3600; // a kept answer stands in this long
 var RUNWAYS_FOR = 7 * KEPT_FOR; // an airport's runways aren't asked for again within this
+var TOGETHER_MS = 1000;   // the complications' answers within this go in one message
 
 function get(url, done) {
   var x = new XMLHttpRequest();
@@ -46,6 +48,9 @@ function answer(name, url, done, fresh) {
   });
 }
 
+// What the settings want of the wearer's complications.
+function wanted(s) { return catalog.picks(s.layout, s.otherwise, s.near); }
+
 // Every key, so an emptied pill clears what the watch stored; `only` sends just the keys msg has (the
 // watch keeps each key on its own), for a calendar or battery update between refreshes.
 function send(msg, only) {
@@ -53,7 +58,8 @@ function send(msg, only) {
     'RWY', 'RWY2'];
   var out = {};
   keys.forEach(function (k) { if (!only || msg[k] !== undefined) out[k] = msg[k] === undefined ? '' : msg[k]; });
-  var s = config.load();
+  var s = config.load(), want = wanted(s);
+  if (want) out.PICKS = picks.encode(want);
   out.LAYOUT = catalog.layoutText(s.layout);
   out.OPTIONS = config.options(s);
   out.TZ2 = config.zoneText(s, Date.now() / 1000);
@@ -105,7 +111,7 @@ var reports = {}; // the trips' airports asked about: { KBOI: its periods (taf.j
 // The trips in the events on the card (none if it isn't shown), and their forecasts as the watch takes them.
 function planned() {
   var s = config.load();
-  return s.layout.card === 'event' ? trips.list(sources.list(), s.airport, Date.now() / 1000) : [];
+  return s.layout.card === 'event' || s.layout.card === 'auto' ? trips.list(sources.list(), s.airport, Date.now() / 1000) : [];
 }
 function tripsText() { return pills.encode(trips.lines(trips.forecasts(planned(), reports, Date.now() / 1000))); }
 function unasked() { return trips.ids(planned()).some(function (id) { return !reports[id]; }); }
@@ -194,7 +200,7 @@ function refresh() {
   };
   tripReports(done);
   // Fetch only what some spot shows (catalog.js `needs`).
-  var need = catalog.needs(s.layout);
+  var need = catalog.needs(s.layout, s.otherwise);
   var airport = need.airport ? s.airport : '';
   var forecast = need.forecast;
   airportReport(airport, need.runways, function (r) {
@@ -233,10 +239,20 @@ function sourceChanged(what) {
     true);
 }
 
+// Those complications, if a spot shows them; their changes go to the watch by themselves.
+var repick;
+function followPicks() {
+  picks.follow(wanted(config.load()), function () {
+    clearTimeout(repick);
+    repick = setTimeout(function () { send({}, true); }, TOGETHER_MS);
+  });
+}
+
 Pebble.addEventListener('ready', function () {
   if (!sources.subscribe(sourceChanged)) console.log('Pilot Briefing GMT: no plugin sources (Pebble app before 2.0, or the emulator)');
+  followPicks();
   refresh();
 });
 Pebble.addEventListener('appmessage', function (e) { if (e.payload && e.payload.REFRESH) refresh(); });
-Pebble.addEventListener('showConfiguration', function () { Pebble.openURL(config.pageURL()); });
-Pebble.addEventListener('webviewclosed', function (e) { if (config.save(e && e.response)) refresh(); });
+Pebble.addEventListener('showConfiguration', function () { Pebble.openURL(config.pageURL(picks.denied())); });
+Pebble.addEventListener('webviewclosed', function (e) { if (config.save(e && e.response)) { followPicks(); refresh(); } });

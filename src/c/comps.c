@@ -2,6 +2,7 @@
 #include "data.h"
 #include "draw.h"
 #include "icons.h"
+#include "picks.h"
 #include "tape.h"
 #include "text.h"
 #include <stdlib.h>
@@ -17,7 +18,7 @@
 
 static const char *const kIds[COMP_COUNT] = {
   "", "date", "airport", "rain", "temp", "sun", "event", "battery", "steps", "wind",
-  "tape", "runway",
+  "tape", "runway", "picks", "auto",
 };
 
 Comp comp_from_id(const char *id, size_t len) {
@@ -211,7 +212,57 @@ static bool tape_piece(const FaceState *st, int room, Piece *out) {
   return true;
 }
 
-bool comp_piece(Comp c, const FaceState *st, int room, Piece *out) {
+// The spot's one of the wearer's complications, as it is in More Info too.
+static bool picks_piece(const FaceState *st, Spot s, int room, Piece *out) {
+  Pick pick;
+  if (!picks_text(data_text(SLOT_PICKS), s, st->now, &pick)) return false;
+  strcpy(out->text, pick.text);
+  picks_fit(out->text, text_small(), room);
+  return true;
+}
+
+static bool cards_piece(const FaceState *st, int room, Piece *out) {
+  char due[8], a[24], b[16];
+  if (!picks_cards(data_text(SLOT_PICKS), st->now, due, sizeof(due))) return false;
+  snprintf(a, sizeof(a), "%s %s DUE", due, strcmp(due, "1") ? "CARDS" : "CARD");
+  snprintf(b, sizeof(b), "%s DUE", due);
+  return text_piece(out, room, (const char *const[]){ a, b }, 2);
+}
+
+static bool shows(const Comp *shown, Comp c) {
+  for (int s = 0; s < SPOT_COUNT; s++) if (shown[s] == c) return true;
+  return false;
+}
+
+// Each that chooses for itself takes the first of these no other spot shows: an event that's near, the flashcards if any are due, what the
+// settings say for otherwise ("date,3" in PICKS: that and how many hours before it an event is near), the date, the next event however far.
+void comps_settle(const FaceState *st, Comp out[SPOT_COUNT]) {
+  static const uint8_t kFirst[] = { SPOT_CARD, SPOT_WIDE, SPOT_TOP, SPOT_LEFT, SPOT_RIGHT }; // the ones with most room for an event
+  const char *picks = data_text(SLOT_PICKS);
+  char own[16], due[8];
+  Event e;
+  picks_own(picks, own, sizeof(own));
+  size_t len = strcspn(own, ",");
+  Comp otherwise = own[0] ? comp_from_id(own, len) : COMP_DATE;
+  int near = own[len] ? atoi(own + len + 1) * 3600 : 0;
+  bool any = data_event(st->now, 0, &e), cards = picks_cards(picks, st->now, due, sizeof(due));
+  memcpy(out, st->layout, sizeof(st->layout));
+  for (size_t i = 0; i < ARRAY_LENGTH(kFirst); i++) {
+    Spot s = kFirst[i];
+    Pick pick;
+    if (out[s] != COMP_AUTO) continue;
+    bool event = any && !shows(out, COMP_EVENT);
+    if (event && e.start - st->now <= near) out[s] = COMP_EVENT;
+    else if (cards && !shows(out, COMP_CARDS)) out[s] = COMP_CARDS;
+    else if (otherwise == COMP_NONE) out[s] = COMP_NONE;
+    else if (otherwise == COMP_PICKS && picks_text(picks, s, st->now, &pick)) out[s] = COMP_PICKS;
+    else if (otherwise != COMP_PICKS && !shows(out, otherwise)) out[s] = otherwise;
+    else if (!shows(out, COMP_DATE)) out[s] = COMP_DATE;
+    else out[s] = event ? COMP_EVENT : COMP_NONE;
+  }
+}
+
+bool comp_piece(Comp c, Spot s, const FaceState *st, int room, Piece *out) {
   memset(out, 0, sizeof(*out));
   switch (c) {
     case COMP_DATE: return date_piece(st, room, out);
@@ -225,6 +276,8 @@ bool comp_piece(Comp c, const FaceState *st, int room, Piece *out) {
     case COMP_WIND: return slot_piece(SLOT_WIND, st, room, out);
     case COMP_RUNWAY: return slot_piece(SLOT_RWY, st, room, out);
     case COMP_TAPE: return tape_piece(st, room, out);
+    case COMP_PICKS: return picks_piece(st, s, room, out);
+    case COMP_CARDS: return cards_piece(st, room, out);
     default: return false;
   }
 }

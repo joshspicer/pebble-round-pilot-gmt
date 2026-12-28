@@ -97,6 +97,8 @@ with what has data, so nothing jumps when data comes and goes.
 | Wind | "WIND 18012G20" from the airport's METAR ("18012G20" in a side pill) | the altimeter and the report's age, "A2995 · 12m" | pills |
 | Runway crosswind | "RWY 16R · X12G18": the runway the wind favours and the knots across it. Amber at your limit (a setting) or over; "16R X8 > X18 21Z" when the TAF gets there within 6 hours. Hidden when calm | the headwind and the side it's from, "HEAD 17 · FROM RIGHT" | pills |
 | Steps | "4,210 STEPS" (the watch's health tracking) | "3.4 KM · 210 KCAL" | pills |
+| My picks | the next of the readings you picked in the Pebble app (Settings, Plugins, Complications), from any plugin: "72 bpm" | the same | pills, card |
+| Automatic | an event that's near, then flashcards if any are due, or else what you choose. With several, each shows something else | that one's | pills, card |
 | Forecast tape | the airport's TAF as a strip of flight-category colours from now to 6 hours ahead, Zulu hours above it as room allows, a tick at your next event; "NO TAF" for an airport without one | the whole forecast, up to a day | pills |
 
 How it's built:
@@ -119,6 +121,9 @@ How it's built:
   - `notifications/notification` counts what's in the phone's notification shade, and `music/track` says
     whether music is playing. They need the `Notifications` and `ReadMusic` permissions, both optional;
     without them, those icons stay hidden.
+  - `preferences/complications` lists the readings the wearer picked, each then read from its own source (`src/pkjs/picks.js`), only
+    while a spot shows them. `picks.js`, `src/c/picks.c` and `clock.c`, and their test, are the same files as in
+    [Round Timeline](https://github.com/joshspicer/pebble-round-timeline): change one, copy it to the other.
   - `preferences/units` uses the watch's own °F/°C setting.
   - Sources push their changes, so a new event or a battery drop reaches the watch without a refresh.
     Pebble apps older than 2.0 don't have the call, and the face carries on without them.
@@ -212,6 +217,7 @@ and stale reports ("KPAE -") change on time with the phone away. Each value is a
 | `RWY`, `RWY2` | "RWY 16R · X12G18\|16R X12G18\|X12G18", wordings as in `WIND`, a "!" before them all at the crosswind limit or over (amber), then "RWY -" once the report is out of date; "HEAD 17 · FROM RIGHT" and shorter |
 | `TRIPS` | the forecasts for events that name airports, at the event's start: `KPAE:MVFR/IFR KBOI:VFR` (MVFR, maybe IFR), nothing after the colon for none |
 | `TAPE` | the Forecast tape: flight categories as `start\tCATEGORY` lines, the report's category from 0, the TAF's from an hour after the report, and each main-line TAF change (base, FM, BECMG; not TEMPO or PROB) after it, then `validTo\t` where the forecast ends. Empty: no TAF |
+| `PICKS` | only while a spot shows them, tabs between: until when the wearer's complications stand; until when the flashcards due do, and how many; the format of the date and UTC if a plugin has one (`src/c/clock.h`); how spots that choose for themselves do, "date,3" (what they show otherwise, and how many hours before it an event is near); then each spot's complication. One that's a time comes as `\1` and unix seconds, one of a clock's as `\2` and its format, and the watch writes them |
 | `REFRESH` | watch → phone: send everything again (every 30 minutes, with More Info, on reconnect) |
 
 The phone side is PebbleKit JS (`src/pkjs`). It needs no API keys: Open-Meteo for temperature, sky, the

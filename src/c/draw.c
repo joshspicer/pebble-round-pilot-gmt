@@ -4,6 +4,7 @@
 #include "hands.h"
 #include "icons.h"
 #include "palette.h"
+#include "picks.h"
 #include "text.h"
 #include "trip.h"
 #include <string.h>
@@ -112,7 +113,7 @@ static int room(Spot s, GRect box);
 // Whether a side pill has nothing to show just now (it's dry, say).
 static bool blank(Spot s, const FaceState *st) {
   Piece p;
-  return !comp_piece(st->layout[s], st, room(s, kSpots[s]), &p);
+  return !comp_piece(st->shown[s], s, st, room(s, kSpots[s]), &p);
 }
 
 // Under the digits, a side pill on its own goes in the middle.
@@ -146,14 +147,14 @@ static GRect spot_box(Spot s, const FaceState *st) {
 // side pills only END_ROOM.
 static int room(Spot s, GRect box) {
   if (s == SPOT_TOP) return box.size.w - 2 * PAD - 8;
-  return box.size.w - 2 * (s == SPOT_WIDE ? PAD : END_ROOM);
+  return box.size.w - 2 * (s == SPOT_LEFT || s == SPOT_RIGHT ? END_ROOM : PAD);
 }
 
 // One pill: its complication fitted to the spot, drawn in an outline. The top pill is sized to what it holds.
 static void pill(GContext *ctx, Spot s, const FaceState *st, const Palette *pal) {
   Piece p;
   GRect r = spot_box(s, st);
-  if (!comp_piece(st->layout[s], st, room(s, r), &p)) return;
+  if (!comp_piece(st->shown[s], s, st, room(s, r), &p)) return;
   if (s == SPOT_TOP) {
     int w = piece_width(&p) + 2 * PAD + 8;
     w = w < TOP_MIN_W ? TOP_MIN_W : w > r.size.w ? r.size.w : w;
@@ -163,6 +164,11 @@ static void pill(GContext *ctx, Spot s, const FaceState *st, const Palette *pal)
   piece_draw(ctx, &p, r, pal);
 }
 
+// The card's two rows.
+static GRect card_row(GRect r, int i) {
+  return i ? GRect(r.origin.x + PAD, r.origin.y + 20, r.size.w - 2 * PAD, 28) : GRect(r.origin.x + PAD, r.origin.y + 2, r.size.w - 2 * PAD, 20);
+}
+
 // The next event: "22:08 in 5h 20m" today or "FRI 18:48" later, over its title. A long title drops to the
 // smaller font before it's cut ("…"). More Info: the event after, or for a trip its airports' forecasts (trip.c).
 static void card(GContext *ctx, const FaceState *st, const Palette *pal) {
@@ -170,8 +176,7 @@ static void card(GContext *ctx, const FaceState *st, const Palette *pal) {
   if (!data_event(st->now, 0, &e)) return;
   GRect r = spot_box(SPOT_CARD, st);
   int title_room = r.size.w - 2 * PAD;
-  const GRect rows[] = { GRect(r.origin.x + PAD, r.origin.y + 2, title_room, 20),
-                         GRect(r.origin.x + PAD, r.origin.y + 20, title_room, 28) };
+  const GRect rows[] = { card_row(r, 0), card_row(r, 1) };
   Leg leg;
   bool trip = st->more && data_leg(e.start, 0, &leg);
   if (st->more && !trip) data_event(st->now, 1, &e);
@@ -196,6 +201,47 @@ static void card(GContext *ctx, const FaceState *st, const Palette *pal) {
   graphics_context_set_text_color(ctx, pal->text);
   text_in(ctx, when, text_small(), rows[0]);
   if (!airports) trip_title(ctx, &e, title, rows[1], pal);
+}
+
+// One of the wearer's complications that has more to say than fits on one line: a time over what it's of, or its words on two lines.
+static bool card_pick(GContext *ctx, const FaceState *st, const Palette *pal) {
+  GRect r = spot_box(SPOT_CARD, st);
+  int space = room(SPOT_CARD, r);
+  Pick pick;
+  if (st->shown[SPOT_CARD] != COMP_PICKS || !picks_text(data_text(SLOT_PICKS), SPOT_CARD, st->now, &pick)) return false;
+  char *second = pick.text + pick.title;
+  if (!pick.title) {
+    if (pick.clock || text_w(pick.text, text_small()) <= space) return false;
+    for (char *c = pick.text; (c = strchr(c, ' ')); c++) { // as many words on the first as fit
+      *c = '\0';
+      bool fits = text_w(pick.text, text_small()) <= space;
+      *c = ' ';
+      if (!fits) break;
+      second = c + 1;
+    }
+    if (second == pick.text) return false;
+  }
+  second[-1] = '\0';
+  GFont f = pick.title && text_w(second, text_title()) <= space ? text_title() : text_small();
+  text_ellipsize(second, f, space);
+  outline(ctx, r, 8, pal->outline);
+  graphics_context_set_text_color(ctx, pal->text);
+  text_in(ctx, pick.text, text_small(), card_row(r, 0));
+  text_in(ctx, second, f, card_row(r, 1));
+  return true;
+}
+
+// What else the card can show, on one line, in the larger font if it fits.
+static void card_line(GContext *ctx, const FaceState *st, const Palette *pal) {
+  GRect r = spot_box(SPOT_CARD, st);
+  Piece p;
+  if (card_pick(ctx, st, pal)) return;
+  if (!comp_piece(st->shown[SPOT_CARD], SPOT_CARD, st, room(SPOT_CARD, r), &p)) return;
+  outline(ctx, r, 8, pal->outline);
+  bool large = p.kind == PIECE_TEXT && !p.stale && !p.warn && text_w(p.text, text_title()) <= room(SPOT_CARD, r);
+  graphics_context_set_text_color(ctx, pal->text);
+  if (large) text_in(ctx, p.text, text_title(), r);
+  else piece_draw(ctx, &p, r, pal);
 }
 
 // The hour and minute hands' colour; they never dim (palette.h).
@@ -258,7 +304,8 @@ void draw_face(GContext *ctx, GRect bounds, const FaceState *st) {
   // When the system draws over the bottom of the screen (pebble.h UnobstructedArea), the card and icons
   // give way rather than being half covered.
   if (!st->obstructed) {
-    if (st->layout[SPOT_CARD] == COMP_EVENT) card(ctx, st, pal);
+    if (st->shown[SPOT_CARD] == COMP_EVENT) card(ctx, st, pal);
+    else card_line(ctx, st, pal);
     if (st->options & OPT_ICONS) icons(ctx, GPoint(bounds.size.w / 2, ICON_Y), st, pal);
   }
 

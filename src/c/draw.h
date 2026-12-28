@@ -28,7 +28,8 @@ typedef struct FaceState {
   bool more;                // More Info is on (a gesture)
   BatteryChargeState battery;
   int options;              // OPT_ bits
-  Comp layout[SPOT_COUNT];  // what each spot shows (a setting: LAYOUT)
+  Comp layout[SPOT_COUNT];  // what each spot shows (a setting: LAYOUT) ...
+  Comp shown[SPOT_COUNT];   // ... and for now (comps.c comps_settle)
   bool obstructed;          // the system covers part of the screen (layer_get_unobstructed_bounds)
   bool hands_hidden;        // the hands step aside for a moment (a gesture: main.c toggle_hands)
   bool lit;                 // the backlight is on (light_is_on)
