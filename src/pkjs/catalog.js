@@ -58,7 +58,10 @@ var COMPS = [
 // What a spot that chooses for itself shows otherwise, and how many hours before it an event is near.
 var OTHERWISE = COMPS.filter(function (c) { return ['event', 'tape', 'auto'].indexOf(c.id) < 0; })
   .map(function (c) { return { id: c.id, name: c.name }; }).concat([{ id: '', name: 'Nothing' }]);
-var NEAR = [1, 3, 6, 12].map(function (h) { return { id: h, name: h + (h > 1 ? ' hours' : ' hour') + ' before' }; });
+function hours(list) { return list.map(function (h) { return { id: h, name: h + (h > 1 ? ' hours' : ' hour') + ' before' }; }); }
+var NEAR = hours([1, 3, 6, 12]);
+// The same for a spot set to the next event, in the watch's order (src/c/comps.c in_reach): first as far ahead as it looks (src/c/data.h EVENT_AHEAD).
+var AHEAD = hours([18, 12, 6, 3, 1]);
 
 // A new install starts simple: the date and the next event; the settings page adds the rest.
 // The watch's pill text (Gothic 18 bold) is this wide for this sample, measured in the emulator: the
@@ -170,5 +173,5 @@ function needs(layout, otherwise) {
 }
 
 module.exports = { SPOTS: SPOTS, COMPS: COMPS, TEXT: TEXT, RINGS: RINGS, TIMES: TIMES, HANDS: HANDS, ZONES: ZONES, LIMITS: LIMITS, GESTURES: GESTURES, ACTIONS: ACTIONS,
-  OTHERWISE: OTHERWISE, NEAR: NEAR, DEFAULT_LAYOUT: DEFAULT_LAYOUT, auto: auto, picks: picks, comp: comp, fits: fits,
+  OTHERWISE: OTHERWISE, NEAR: NEAR, AHEAD: AHEAD, DEFAULT_LAYOUT: DEFAULT_LAYOUT, auto: auto, picks: picks, comp: comp, fits: fits,
   normalized: normalized, layoutText: layoutText, needs: needs };

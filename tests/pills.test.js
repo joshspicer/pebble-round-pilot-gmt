@@ -271,6 +271,15 @@ test('catalog: what a layout wants of the wearer\'s complications, and nothing u
   assert.deepStrictEqual([config.load().otherwise, config.load().near, config.load().layout.card], ['steps', 6, 'auto']);
   config.save(encodeURIComponent(JSON.stringify({ otherwise: 'auto', near: '5' })));
   assert.deepStrictEqual([config.load().otherwise, config.load().near], ['date', 3]);
+  // The next event's own: until it's set it adds nothing to OPTIONS, whatever Automatic's is, and the watch has the same hours in the same order.
+  var c = require('fs').readFileSync(__dirname + '/../src/c/comps.c', 'utf8').match(/kHours\[\] = \{ EVENT_AHEAD \/ 3600, (.*) \}/)[1];
+  assert.strictEqual(catalog.AHEAD.slice(1).map(function (o) { return o.id; }).join(', '), c);
+  var plain = config.options(config.load());
+  assert.ok(plain < 1 << 12);
+  [18, 12, 6, 3, 1, 5].forEach(function (h, i) {
+    config.save(encodeURIComponent(JSON.stringify({ near: '1', ahead: String(h) })));
+    assert.strictEqual(config.options(config.load()) >> 12, i % 5, h + ' hours');
+  });
   localStorage.s = {};
 });
 

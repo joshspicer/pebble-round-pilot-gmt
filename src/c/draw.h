@@ -19,7 +19,8 @@ enum { OPT_SECONDS = 1, OPT_BOLD = 2, OPT_ICONS = 4,
        OPT_MORE_SHIFT = 5, OPT_HIDE_SHIFT = 7,      // More Info's and hiding's Gesture,
        OPT_GESTURE_MASK = 3,
        OPT_HANDS_SHIFT = 9, OPT_HANDS_MASK = 3,     // and the HandColor,
-       OPT_TIME_SHIFT = 11, OPT_TIME_MASK = 1,      // one for the TimeStyle
+       OPT_TIME_SHIFT = 11, OPT_TIME_MASK = 1,      // one for the TimeStyle,
+       OPT_AHEAD_SHIFT = 12, OPT_AHEAD_MASK = 7,    // and three for how near the next event has to be (comps.c)
        OPT_DEFAULT = OPT_SECONDS | GESTURE_TWO_FLICKS << OPT_MORE_SHIFT | GESTURE_THREE_FLICKS << OPT_HIDE_SHIFT };
 
 // What the face shows that isn't in data.c: the watch's own state and settings.

@@ -8,12 +8,12 @@ var zones = require('./zones');
 
 var KEY = 'pilot-briefing-gmt-settings';
 var DEFAULTS = { airport: 'KPAE', limit: 0, fahrenheit: true, seconds: true, bold: false, icons: false, ring: 'gmt',
-  time: 'analog', hands: 'amber', zone: 'UTC', more: 'two_flicks', hide: 'three_flicks', otherwise: 'date', near: 3, demo: false };
+  time: 'analog', hands: 'amber', zone: 'UTC', more: 'two_flicks', hide: 'three_flicks', otherwise: 'date', near: 3, ahead: 18, demo: false };
 var SWITCHES = ['fahrenheit', 'seconds', 'bold', 'icons', 'demo'];
 // The settings picked from a catalogue list, and where the watch's OPTIONS (src/c/draw.h) holds each one's
 // index in it; the switches are bits of their own.
 var CHOICES = { ring: [catalog.RINGS, 3], more: [catalog.GESTURES, 5], hide: [catalog.GESTURES, 7],
-  hands: [catalog.HANDS, 9], time: [catalog.TIMES, 11] };
+  hands: [catalog.HANDS, 9], time: [catalog.TIMES, 11], ahead: [catalog.AHEAD, 12] };
 var OPT = { seconds: 1, bold: 2, icons: 4 };
 
 function index(list, id) { return list.map(function (r) { return r.id; }).indexOf(id); }
@@ -47,6 +47,7 @@ function save(response) {
     otherwise: v.otherwise, near: Number(v.near) };
   SWITCHES.forEach(function (k) { s[k] = !!v[k]; });
   for (var c in CHOICES) s[c] = v[c];
+  s.ahead = Number(v.ahead);
   s = checked(s);
   s.saved = true;
   localStorage.setItem(KEY, JSON.stringify(s));

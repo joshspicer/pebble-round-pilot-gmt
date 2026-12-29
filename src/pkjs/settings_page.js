@@ -293,7 +293,11 @@ function pageScript(CAT, S, DENIED) {
     drawChoices('ring', CAT.RINGS, ring, function (id) { ring = id; });
     drawChoices('times', CAT.TIMES, time, function (id) { time = id; });
     CAT.ACTIONS.forEach(drawGestures);
-    document.getElementById('automatic').style.display = CAT.SPOTS.some(function (s) { return layout[s.id] === 'auto'; }) ? '' : 'none';
+    function show(id, on) { document.getElementById(id).style.display = on ? '' : 'none'; }
+    function used(id) { return CAT.SPOTS.some(function (s) { return layout[s.id] === id; }); }
+    show('next', used('event'));
+    show('automatic', used('auto'));
+    show('near-row', !used('event')); // then none that chooses for itself shows one
     document.getElementById('restore').style.display = isDefault() ? 'none' : '';
   }
 
@@ -332,13 +336,14 @@ function pageScript(CAT, S, DENIED) {
   document.getElementById('zone').onchange = function () { zone = this.value; render(); };
   menu('limit', CAT.LIMITS, S.limit);
   menu('near', CAT.NEAR, S.near);
+  menu('ahead', CAT.AHEAD.slice().reverse(), S.ahead);
   menu('otherwise', CAT.OTHERWISE, S.otherwise);
   menu('hands', CAT.HANDS, hands);
   document.getElementById('hands').onchange = function () { hands = this.value; render(); };
   document.getElementById('save').onclick = function () {
     var v = { airport: document.getElementById('airport').value, limit: document.getElementById('limit').value, layout: layout,
       ring: ring, time: time, hands: hands, zone: zone, more: picked.more, hide: picked.hide,
-      near: document.getElementById('near').value, otherwise: document.getElementById('otherwise').value };
+      near: document.getElementById('near').value, ahead: document.getElementById('ahead').value, otherwise: document.getElementById('otherwise').value };
     ['fahrenheit', 'seconds', 'bold', 'icons', 'demo'].forEach(function (k) {
       v[k] = document.getElementById(k).checked;
     });
@@ -364,7 +369,8 @@ var BODY = '<div id="mode"><button data-mode="rest">At rest</button><button data
   '<div id="face"></div><p class="hint">Tap a spot on the face to choose what it shows.</p>' +
   '<p class="hint" id="fill">On the watch, the rows of empty spots close up.</p>' +
   '<h2 id="picking"></h2><div class="group" id="picker"></div>' +
-  '<div id="automatic"><h2>Automatic</h2>' + group(menu('near', 'An event is near') + menu('otherwise', 'Otherwise', 'With several, each shows something else')) + '</div>' +
+  '<div id="next"><h2>Next event</h2>' + group(menu('ahead', 'An event is near', 'Farther off, its spot is empty')) + '</div>' +
+  '<div id="automatic"><h2>Automatic</h2>' + group('<div id="near-row">' + menu('near', 'An event is near') + '</div>' + menu('otherwise', 'Otherwise', 'With several, each shows something else')) + '</div>' +
   '<button id="restore" class="link">Restore the default layout</button>' +
   '<h2>Time</h2>' + group('<div id="times"></div>' +
     menu('zone', 'Blue hand', 'And the time beside the digits. Airport times stay in UTC.') +

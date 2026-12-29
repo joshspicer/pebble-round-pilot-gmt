@@ -234,6 +234,13 @@ static bool shows(const Comp *shown, Comp c) {
   return false;
 }
 
+// Whether the next event is as near as the settings want it for a spot set to that (pkjs/catalog.js AHEAD).
+static bool in_reach(const FaceState *st, const Event *e) {
+  static const uint8_t kHours[] = { EVENT_AHEAD / 3600, 12, 6, 3, 1 };
+  unsigned i = st->options >> OPT_AHEAD_SHIFT & OPT_AHEAD_MASK;
+  return i >= ARRAY_LENGTH(kHours) || e->start - st->now <= kHours[i] * 3600;
+}
+
 // Each that chooses for itself takes the first of these no other spot shows: an event that's near, the flashcards if any are due, what the
 // settings say for otherwise ("date,3" in PICKS: that and how many hours before it an event is near), the date, the next event however far.
 void comps_settle(const FaceState *st, Comp out[SPOT_COUNT]) {
@@ -260,6 +267,7 @@ void comps_settle(const FaceState *st, Comp out[SPOT_COUNT]) {
     else if (!shows(out, COMP_DATE)) out[s] = COMP_DATE;
     else out[s] = event ? COMP_EVENT : COMP_NONE;
   }
+  for (Spot s = 0; s < SPOT_COUNT; s++) if (st->layout[s] == COMP_EVENT && any && !in_reach(st, &e)) out[s] = COMP_NONE;
 }
 
 bool comp_piece(Comp c, Spot s, const FaceState *st, int room, Piece *out) {

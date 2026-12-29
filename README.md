@@ -92,7 +92,7 @@ with what has data, so nothing jumps when data comes and goes.
 | Rain | "RAIN 1h 40m", "RAIN 14:15"; hidden when dry | "RAIN 80%"; hidden at 0% | pills |
 | Temperature | "43° CLOUDY" | "H47 L38" | pills |
 | Sunrise and sunset | both, with sun icons (the next one in a side pill) | "SUNSET IN 2h 5m" | pills |
-| Next event | "16:00 Standup" in a pill; the two-line card. Hidden unless one starts within 18 hours | the event after, if it's within 18 hours too | pills, card |
+| Next event | "16:00 Standup" in a pill; the two-line card. Hidden unless one starts within 18 hours, or as few as 1 (a setting) | the event after, if it's within 18 hours too | pills, card |
 | Battery | "WATCH 80%" ("CHARGING 80%") | "PHONE 64%" | pills |
 | Wind | "WIND 18012G20" from the airport's METAR ("18012G20" in a side pill) | the altimeter and the report's age, "A2995 · 12m" | pills |
 | Runway crosswind | "RWY 16R · X12G18": the runway the wind favours and the knots across it. Amber at your limit (a setting) or over; "16R X8 > X18 21Z" when the TAF gets there within 6 hours. Hidden when calm | the headwind and the side it's from, "HEAD 17 · FROM RIGHT" | pills |
@@ -212,7 +212,7 @@ and stale reports ("KPAE -") change on time with the phone away. Each value is a
 | `ICONS` | the phone's status icons: `phone_low,notifications:3,offline,music` (a `:n` count shows from 2). The watch adds no_phone, watch_low (≤ 20 %, not charging), quiet, alarm and charging itself (`src/c/icons.c`) |
 | `PHONE` | the phone's battery, "64" (`phone/phone_state`), for the Battery complication's More Info |
 | `LAYOUT` | each spot's complication, top to bottom: "date,airport,rain,temp,event" (`catalog.js`; "" leaves a spot empty) |
-| `OPTIONS` | the settings page's switches as bits: 1 second hand, 2 bolder hands, 4 status icons; then two bits each for the ring's style at 8 (0 24-hour GMT, 1 current GMT hour only, 2 12-hour ticks, 3 12-hour numerals), More Info's gesture at 32 and hiding's at 128 (0 two flicks, 1 three flicks, 2 off), and the hands' colour at 512 (0 amber, 1 yellow, 2 white, 3 white while the light is off), then a bit at 2048 for the time in digits |
+| `OPTIONS` | the settings page's switches as bits: 1 second hand, 2 bolder hands, 4 status icons; then two bits each for the ring's style at 8 (0 24-hour GMT, 1 current GMT hour only, 2 12-hour ticks, 3 12-hour numerals), More Info's gesture at 32 and hiding's at 128 (0 two flicks, 1 three flicks, 2 off), and the hands' colour at 512 (0 amber, 1 yellow, 2 white, 3 white while the light is off), then a bit at 2048 for the time in digits, and three at 4096 for how near the next event has to be for a spot set to it (0 18 hours, 1 12, 2 6, 3 3, 4 1) |
 | `WIND`, `WIND2` | "WIND 18012G20\|18012G20", then "WIND -" once the report is out of date; "A2995 · ^<observed>\|A2995". After a `\|` come shorter wordings, longest first: the watch shows the first that fits (`comps.c` slot_piece) |
 | `RWY`, `RWY2` | "RWY 16R · X12G18\|16R X12G18\|X12G18", wordings as in `WIND`, a "!" before them all at the crosswind limit or over (amber), then "RWY -" once the report is out of date; "HEAD 17 · FROM RIGHT" and shorter |
 | `TRIPS` | the forecasts for events that name airports, at the event's start: `KPAE:MVFR/IFR KBOI:VFR` (MVFR, maybe IFR), nothing after the colon for none |
