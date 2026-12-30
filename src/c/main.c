@@ -15,15 +15,16 @@
 // a few seconds, as the settings pick.
 
 #define MORE_SECONDS 60
-#define ASK_EVERY (30 * 60)   // ask the phone for new data this often
-#define ASK_MIN_GAP 60        // More Info asks at most once a minute
+#define ASK_EVERY (30 * 60)   // full refresh of weather and reports this often
+#define ASK_NUDGE (10 * 60)   // periodic BLE nudge so iOS wakes the Pebble app for plugin updates
+#define ASK_MIN_GAP 60        // flick or backlight nudges the phone at most once a minute
 #define SECOND_FLICK_MS 1500  // the second flick comes this soon after the one that lit the screen
 #define THIRD_FLICK_MS 1000   // and a third this soon after the second
 #define HIDE_MS 5000          // how long the hands stay hidden
 
 static Window *s_window;
 static Layer *s_canvas;
-static time_t s_more_until, s_last_ask;
+static time_t s_more_until, s_last_ask, s_last_nudge;
 static AppTimer *s_more_timer, *s_hide_timer, *s_flick_timer;
 static int s_flicks;
 static int s_options = OPT_DEFAULT;  // the settings page's switches (OPTIONS, kept in persist)
@@ -68,28 +69,39 @@ static void canvas_update(Layer *layer, GContext *ctx) {
 
 static void redraw(void) { layer_mark_dirty(s_canvas); }
 
-// Asks the phone for fresh data: the JS side fetches weather and the airport report and sends the pills.
-static void ask_phone(void) {
+// Asks the phone for fresh data (`kind` 1: full refresh; 2: BLE wake nudge that lets the phone reuse cached weather/reports).
+static void ask_phone(uint8_t kind) {
   DictionaryIterator *out;
   if (app_message_outbox_begin(&out) != APP_MSG_OK) return;
-  dict_write_uint8(out, MESSAGE_KEY_REFRESH, 1);
-  if (app_message_outbox_send() == APP_MSG_OK) s_last_ask = time(NULL);
+  dict_write_uint8(out, MESSAGE_KEY_REFRESH, kind);
+  if (app_message_outbox_send() == APP_MSG_OK) {
+    time_t now = time(NULL);
+    s_last_nudge = now;
+    if (kind == 1) s_last_ask = now;
+  }
+}
+
+// Wakes the phone over Bluetooth on wrist flick, backlight, or periodic nudge, at most once a minute.
+static void nudge(void) {
+  if (time(NULL) - s_last_nudge >= ASK_MIN_GAP) ask_phone(2);
 }
 
 static void tick(struct tm *t, TimeUnits changed) {
   redraw();
-  if (time(NULL) - s_last_ask >= ASK_EVERY) ask_phone();
+  time_t now = time(NULL);
+  if (now - s_last_ask >= ASK_EVERY) ask_phone(1);
+  else if (now - s_last_nudge >= ASK_NUDGE) ask_phone(2);
 }
 
-static void backlight(bool on) { redraw(); }
+static void backlight(bool on) {
+  if (on) nudge();
+  if ((s_options >> OPT_HANDS_SHIFT & OPT_HANDS_MASK) == HANDS_AUTO) redraw();
+}
 
 static bool digital(void) { return (s_options >> OPT_TIME_SHIFT & OPT_TIME_MASK) == TIME_DIGITAL; }
 
-// Every second for the second hand; otherwise once a minute, which saves power. The backlight only
-// matters to hands that change with it (HANDS_AUTO).
+// Every second for the second hand; otherwise once a minute, which saves power.
 static void subscribe(void) {
-  backlight_service_unsubscribe();
-  if ((s_options >> OPT_HANDS_SHIFT & OPT_HANDS_MASK) == HANDS_AUTO) backlight_service_subscribe(backlight);
   TimeUnits unit = s_options & OPT_SECONDS && !digital() ? SECOND_UNIT : MINUTE_UNIT;
   if (unit == s_unit) return;
   s_unit = unit;
@@ -99,15 +111,16 @@ static void subscribe(void) {
 static void more_done(void *ctx) { s_more_timer = NULL; redraw(); }
 
 static void toggle_more(void) {
-  if (!any_shown()) return; // nothing to show more of
+  if (!any_shown()) { nudge(); return; } // nothing to show more of
   time_t now = time(NULL);
   if (s_more_until > now) {
     s_more_until = 0; // the gesture again turns it off
+    nudge();
   } else {
     s_more_until = now + MORE_SECONDS;
     if (s_more_timer) app_timer_cancel(s_more_timer);
     s_more_timer = app_timer_register(MORE_SECONDS * 1000 + 100, more_done, NULL);
-    if (now - s_last_ask >= ASK_MIN_GAP) ask_phone();
+    if (now - s_last_ask >= ASK_MIN_GAP) ask_phone(1);
   }
   redraw();
 }
@@ -149,6 +162,8 @@ static void flicks_done(void *ctx) {
 }
 
 static void flick(AccelAxisType axis, int32_t direction) {
+  nudge();
+  if (!uses(GESTURE_TWO_FLICKS) && !uses(GESTURE_THREE_FLICKS)) return;
   if (s_flick_timer) app_timer_cancel(s_flick_timer);
   s_flick_timer = NULL;
   s_flicks++;
@@ -156,11 +171,8 @@ static void flick(AccelAxisType axis, int32_t direction) {
   else s_flick_timer = app_timer_register(s_flicks == 1 ? SECOND_FLICK_MS : THIRD_FLICK_MS, flicks_done, NULL);
 }
 
-// The accelerometer's tap service (it reports flicks) runs only while a gesture is set.
 static void listen(void) {
-  accel_tap_service_unsubscribe();
   s_more_until = 0;
-  if (uses(GESTURE_TWO_FLICKS) || uses(GESTURE_THREE_FLICKS)) accel_tap_service_subscribe(flick);
 }
 
 static void inbox(DictionaryIterator *iter, void *ctx) {
@@ -179,7 +191,7 @@ static void inbox(DictionaryIterator *iter, void *ctx) {
 
 static void connection(bool connected) {
   redraw();
-  if (connected) ask_phone();
+  if (connected) ask_phone(1);
 }
 
 static void battery(BatteryChargeState state) { redraw(); }
@@ -209,13 +221,15 @@ static void init(void) {
   app_message_open(want < max ? want : max, 64);
   if (persist_exists(PERSIST_OPTIONS)) s_options = persist_read_int(PERSIST_OPTIONS);
   read_layout();
+  // The JS side sends everything when it starts (its "ready" event), so the face doesn't ask here.
+  s_last_ask = s_last_nudge = time(NULL);
   subscribe();
   listen();
+  accel_tap_service_subscribe(flick);
+  backlight_service_subscribe(backlight);
   connection_service_subscribe((ConnectionHandlers){ .pebble_app_connection_handler = connection });
   battery_state_service_subscribe(battery);
   unobstructed_area_service_subscribe((UnobstructedAreaHandlers){ .did_change = unobstructed_done }, NULL);
-  // The JS side sends everything when it starts (its "ready" event), so the face doesn't ask here.
-  s_last_ask = time(NULL);
 }
 
 static void deinit(void) {

@@ -14,6 +14,9 @@ var picks = require('./picks');
 var again = require('./again');
 
 var KEPT_FOR = 24 * 3600; // a kept answer stands in this long
+var WEATHER_FOR = 15 * 60; // seconds Open-Meteo stands, so frequent BLE nudges don't refetch every minute
+var REPORTS_FOR = 5 * 60;
+var FORECAST_FOR = 10 * 60;
 var RUNWAYS_FOR = 7 * KEPT_FOR; // an airport's runways aren't asked for again within this
 var TOGETHER_MS = 1000;   // the complications' answers within this go in one message
 
@@ -119,7 +122,7 @@ function tripsText() { return pills.encode(trips.lines(trips.forecasts(planned()
 function unasked() { return trips.ids(planned()).some(function (id) { return !reports[id]; }); }
 
 // The METARs and TAFs of the trips' airports, into `reports`, then done(). Only the codes are sent.
-function tripReports(done) {
+function tripReports(done, nudge) {
   var ids = trips.ids(planned()), url = 'https://aviationweather.gov/api/data/';
   if (!ids.length) { reports = {}; done(); return; }
   answer('trip-metar', url + 'metar?ids=' + ids + '&format=json', function (metars) {
@@ -128,13 +131,13 @@ function tripReports(done) {
       reports = {};
       ids.forEach(function (id) { reports[id] = taf.timeline(of(metars, id), of(tafs, id)); });
       done();
-    });
-  });
+    }, nudge ? FORECAST_FOR : 0);
+  }, nudge ? REPORTS_FOR : 0);
 }
 
 // The airport's report with its TAF trend (null: none) and, if asked for, its runways' ends and the crosswinds to
 // come on them, then done(report).
-function airportReport(id, across, done) {
+function airportReport(id, across, done, nudge) {
   if (!id) { done(null); return; }
   var url = function (kind) { return 'https://aviationweather.gov/api/data/' + kind + '?ids=' + id + '&format=json'; };
   answer('metar', url('metar'), function (list) {
@@ -152,8 +155,8 @@ function airportReport(id, across, done) {
         r.crosswinds = runways.timeline(r.ends, list[0], tafs && tafs[0]);
         done(r);
       }, RUNWAYS_FOR);
-    });
-  });
+    }, nudge ? FORECAST_FOR : 0);
+  }, nudge ? REPORTS_FOR : 0);
 }
 
 // The phone's position; if it won't give one, the last it gave, else the airport's.
@@ -182,7 +185,7 @@ function sampleData(s) { return s.demo || (!s.saved && emulator()); }
 var usedFahrenheit = null; // the unit of the last forecast asked for, to refetch if the watch's setting changes
 var refreshes = 0;
 
-function refresh() {
+function refresh(nudge) {
   again.begin();
   var s = config.load();
   if (sampleData(s)) { send(demo.message(Date.now() / 1000)); return; }
@@ -203,7 +206,7 @@ function refresh() {
     again.end(refresh);
     if (unasked()) refresh(); // the calendar changed meanwhile
   };
-  tripReports(done);
+  tripReports(done, nudge);
   // Fetch only what some spot shows (catalog.js `needs`).
   var need = catalog.needs(s.layout, s.otherwise);
   var airport = need.airport ? s.airport : '';
@@ -226,9 +229,9 @@ function refresh() {
       answer('weather', weatherURL(lat, lon, s.fahrenheit), function (w) {
         if (w && w.current) weatherPills(w, msg, s);
         done();
-      });
+      }, nudge ? WEATHER_FOR : 0);
     });
-  });
+  }, nudge);
 }
 
 // Plugin sources push updates whenever they change: events and the phone's battery go straight to the
@@ -258,6 +261,6 @@ Pebble.addEventListener('ready', function () {
   followPicks();
   refresh();
 });
-Pebble.addEventListener('appmessage', function (e) { if (e.payload && e.payload.REFRESH) refresh(); });
+Pebble.addEventListener('appmessage', function (e) { if (e.payload && e.payload.REFRESH) refresh(e.payload.REFRESH === 2); });
 Pebble.addEventListener('showConfiguration', function () { Pebble.openURL(config.pageURL(picks.denied())); });
 Pebble.addEventListener('webviewclosed', function (e) { if (config.save(e && e.response)) { followPicks(); refresh(); } });
